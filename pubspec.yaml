@@ -1,0 +1,62 @@
+name: sansaar_mobile
+description: Sansaar — The Event Universe mobile app for attendees and volunteers.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # * networking
+  dio: ^5.8.0
+  pretty_dio_logger: ^1.4.0
+
+  # * state management
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+
+  # * navigation
+  go_router: ^14.8.1
+
+  # * secure token storage
+  flutter_secure_storage: ^9.2.4
+
+  # * local persistence
+  shared_preferences: ^2.3.5
+
+  # * auth
+  google_sign_in: ^6.2.2
+
+  # * images
+  cached_network_image: ^3.4.1
+
+  # * QR code display
+  qr_flutter: ^4.1.0
+
+  # * QR scanner
+  mobile_scanner: ^7.2.0
+
+  # * date/time formatting
+  intl: ^0.20.2
+
+  # * env vars
+  flutter_dotenv: ^5.2.1
+
+  # * UI utilities
+  shimmer: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.4.15
+  riverpod_generator: ^2.6.3
+
+flutter:
+  uses-material-design: true
+  assets:
+    - .env
