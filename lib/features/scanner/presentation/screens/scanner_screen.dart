@@ -1,0 +1,168 @@
+import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:sansaar_mobile/shared/theme/app_colors.dart';
+
+/// QR code scanner for volunteer check-in at event entrances.
+class ScannerScreen extends StatefulWidget {
+  const ScannerScreen({super.key});
+
+  @override
+  State<ScannerScreen> createState() => _ScannerScreenState();
+}
+
+class _ScannerScreenState extends State<ScannerScreen> {
+  final MobileScannerController _ctrl = MobileScannerController();
+  bool _scanned = false;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _onDetect(BarcodeCapture capture) {
+    if (_scanned) return;
+    final code = capture.barcodes.firstOrNull?.rawValue;
+    if (code == null) return;
+
+    setState(() => _scanned = true);
+
+    _ctrl.stop();
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'QR Code Scanned',
+          style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Event registration ID:',
+              style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontFamily: 'Manrope'),
+            ),
+            const SizedBox(height: 6),
+            SelectableText(
+              code,
+              style: const TextStyle(
+                fontSize: 13,
+                fontFamily: 'monospace',
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              setState(() => _scanned = false);
+              _ctrl.start();
+            },
+            child: const Text('Scan another', style: TextStyle(color: AppColors.textMuted)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.navy),
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.pop(context);
+            },
+            child: const Text('Done', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: const Text(
+          'Scan ticket',
+          style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.flash_on),
+            onPressed: () => _ctrl.toggleTorch(),
+            tooltip: 'Toggle torch',
+          ),
+          IconButton(
+            icon: const Icon(Icons.flip_camera_ios),
+            onPressed: () => _ctrl.switchCamera(),
+            tooltip: 'Flip camera',
+          ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          MobileScanner(controller: _ctrl, onDetect: _onDetect),
+          // overlay: darkened corners, bright center
+          CustomPaint(painter: _ScanOverlayPainter(), size: Size.infinite),
+          // label
+          Positioned(
+            bottom: 48,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Text(
+                'Point at attendee QR code',
+                style: TextStyle(
+                  color: Colors.white.withAlpha(200),
+                  fontSize: 14,
+                  fontFamily: 'Manrope',
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Paints a semi-transparent overlay with a clear scanning window in the center.
+class _ScanOverlayPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paintDark = Paint()..color = Colors.black.withAlpha(140);
+    final windowSize = size.width * 0.65;
+    final cx = size.width / 2;
+    final cy = size.height * 0.44;
+    final rect = Rect.fromCenter(center: Offset(cx, cy), width: windowSize, height: windowSize);
+
+    // draw dark overlay everywhere
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paintDark);
+
+    // cut out the clear window
+    canvas.drawRect(rect, Paint()..blendMode = BlendMode.clear);
+
+    // draw corner brackets
+    final bracket = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+    const bLen = 20.0;
+    final corners = <(Offset, Offset, Offset)>[
+      (rect.topLeft, Offset(rect.left + bLen, rect.top), Offset(rect.left, rect.top + bLen)),
+      (rect.topRight, Offset(rect.right - bLen, rect.top), Offset(rect.right, rect.top + bLen)),
+      (rect.bottomLeft, Offset(rect.left + bLen, rect.bottom), Offset(rect.left, rect.bottom - bLen)),
+      (rect.bottomRight, Offset(rect.right - bLen, rect.bottom), Offset(rect.right, rect.bottom - bLen)),
+    ];
+    for (final (origin, h, v) in corners) {
+      canvas.drawLine(origin, h, bracket);
+      canvas.drawLine(origin, v, bracket);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
