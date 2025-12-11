@@ -49,6 +49,9 @@ dependencies:
   # * UI utilities
   shimmer: ^3.0.0
 
+  # * typography (Space Grotesk, JetBrains Mono, Cormorant Garamond)
+  google_fonts: ^6.2.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
