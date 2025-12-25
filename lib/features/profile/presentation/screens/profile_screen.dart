@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sansaar_mobile/core/router/app_router.dart';
+import 'package:sansaar_mobile/features/volunteer/presentation/screens/my_shifts_screen.dart';
 import 'package:sansaar_mobile/features/auth/data/auth_repository.dart';
 import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
@@ -182,14 +183,22 @@ class ProfileScreen extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 20),
-                      const Eyebrow('TOOLS', color: AppColors.textMuted, dot: false),
+                      const Eyebrow('VOLUNTEER', color: AppColors.textMuted, dot: false),
                       const SizedBox(height: 10),
                       _MenuGroup(
                         items: [
                           _MenuItem(
+                            icon: Icons.event_available_outlined,
+                            label: 'My Shifts',
+                            subtitle: 'View your per-event volunteer dashboard',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => const MyShiftsScreen()),
+                            ),
+                          ),
+                          _MenuItem(
                             icon: Icons.qr_code_scanner_outlined,
                             label: 'Scan QR code',
-                            subtitle: 'For volunteer check-in',
+                            subtitle: 'Check in attendees at the entrance',
                             onTap: () => context.push(Routes.scanner),
                           ),
                         ],

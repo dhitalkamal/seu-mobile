@@ -36,8 +36,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     try {
       await ref.read(authRepositoryProvider).verifyEmail(widget.email, _otp.text.trim());
       if (!mounted) return;
-      await ref.read(authProvider.notifier).refreshProfile();
-      context.go(Routes.home);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Email verified! Please sign in.')),
+      );
+      context.go(Routes.login);
     } catch (e) {
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
