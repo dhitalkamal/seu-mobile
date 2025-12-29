@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sansaar_mobile/core/mode/app_mode_provider.dart';
 import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/features/volunteer/presentation/screens/my_shifts_screen.dart';
 import 'package:sansaar_mobile/features/auth/data/auth_repository.dart';
 import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
@@ -183,26 +183,9 @@ class ProfileScreen extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 20),
-                      const Eyebrow('VOLUNTEER', color: AppColors.textMuted, dot: false),
+                      const Eyebrow('MODE', color: AppColors.textMuted, dot: false),
                       const SizedBox(height: 10),
-                      _MenuGroup(
-                        items: [
-                          _MenuItem(
-                            icon: Icons.event_available_outlined,
-                            label: 'My Shifts',
-                            subtitle: 'View your per-event volunteer dashboard',
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const MyShiftsScreen()),
-                            ),
-                          ),
-                          _MenuItem(
-                            icon: Icons.qr_code_scanner_outlined,
-                            label: 'Scan QR code',
-                            subtitle: 'Check in attendees at the entrance',
-                            onTap: () => context.push(Routes.scanner),
-                          ),
-                        ],
-                      ),
+                      _ModeToggleCard(ref: ref),
                       const SizedBox(height: 30),
                       PrimaryButton(
                         label: 'Sign out',
@@ -468,6 +451,87 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 PrimaryButton(label: 'Update password', onPressed: _submit, loading: _loading),
               ],
             ),
+    );
+  }
+}
+
+/// Volunteer / Attendee mode toggle card shown in Profile.
+class _ModeToggleCard extends StatelessWidget {
+  const _ModeToggleCard({required this.ref});
+  final WidgetRef ref;
+
+  @override
+  Widget build(BuildContext context) {
+    final mode = ref.watch(appModeProvider);
+    final isVolunteer = mode == AppMode.volunteer;
+
+    return GestureDetector(
+      onTap: () {
+        final next = isVolunteer ? AppMode.attendee : AppMode.volunteer;
+        ref.read(appModeProvider.notifier).state = next;
+        context.go(next == AppMode.volunteer ? Routes.volunteerHome : Routes.home);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: isVolunteer
+              ? const LinearGradient(colors: [AppColors.deep, AppColors.navy])
+              : null,
+          color: isVolunteer ? null : AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isVolunteer ? Colors.transparent : AppColors.borderColor,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: isVolunteer ? Colors.white.withAlpha(24) : AppColors.lavender,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(
+                isVolunteer ? Icons.explore_outlined : Icons.volunteer_activism_outlined,
+                size: 20,
+                color: isVolunteer ? Colors.white : AppColors.navy,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isVolunteer ? 'Switch to Attendee mode' : 'Switch to Volunteer mode',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: isVolunteer ? Colors.white : AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    isVolunteer
+                        ? 'Browse events and register as an attendee'
+                        : 'View your shifts, scanner and certifications',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: isVolunteer ? Colors.white60 : AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.swap_horiz,
+              size: 20,
+              color: isVolunteer ? Colors.white54 : AppColors.textMuted,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sansaar_mobile/core/mode/app_mode_provider.dart';
 import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:sansaar_mobile/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:sansaar_mobile/features/auth/presentation/screens/login_screen.dart';
@@ -14,21 +15,31 @@ import 'package:sansaar_mobile/features/profile/presentation/screens/profile_scr
 import 'package:sansaar_mobile/features/saved/presentation/screens/saved_screen.dart';
 import 'package:sansaar_mobile/features/scanner/presentation/screens/scanner_screen.dart';
 import 'package:sansaar_mobile/features/tickets/presentation/screens/tickets_screen.dart';
+import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_home_screen.dart';
+import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_training_screen.dart';
 import 'package:sansaar_mobile/shell/main_shell.dart';
 
 class Routes {
+  // auth
   static const login = '/login';
   static const register = '/register';
   static const verifyEmail = '/verify-email';
   static const forgotPassword = '/forgot-password';
   static const mfa = '/mfa';
 
+  // attendee shell
   static const home = '/home';
   static const search = '/search';
   static const saved = '/saved';
   static const tickets = '/tickets';
-  static const notifications = '/notifications';
   static const profile = '/profile';
+
+  // volunteer shell
+  static const volunteerHome = '/volunteer';
+  static const volunteerTraining = '/volunteer/training';
+
+  // shared (push routes, no shell)
+  static const notifications = '/notifications';
   static const scanner = '/scanner';
 
   static String eventDetail(String id) => '/events/$id';
@@ -36,12 +47,12 @@ class Routes {
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
+  final mode = ref.watch(appModeProvider);
 
   return GoRouter(
     initialLocation: Routes.home,
     redirect: (context, state) {
-      final isLoading = authState.isLoading;
-      if (isLoading) return null;
+      if (authState.isLoading) return null;
 
       final isAuth = authState.valueOrNull != null;
       final loc = state.matchedLocation;
@@ -53,6 +64,11 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (!isAuth && !isOnAuthRoute) return Routes.login;
       if (isAuth && isOnAuthRoute) return Routes.home;
+
+      // Redirect to correct home based on mode when at root
+      if (isAuth && loc == '/') {
+        return mode == AppMode.volunteer ? Routes.volunteerHome : Routes.home;
+      }
       return null;
     },
     routes: [
@@ -72,15 +88,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => EventDetailScreen(eventId: state.pathParameters['id']!),
       ),
       GoRoute(path: Routes.scanner, builder: (_, __) => const ScannerScreen()),
-      // Notifications pushed from app bar — no bottom tab
       GoRoute(path: Routes.notifications, builder: (_, __) => const NotificationsScreen()),
       ShellRoute(
         builder: (_, __, child) => MainShell(child: child),
         routes: [
+          // attendee routes
           GoRoute(path: Routes.home, builder: (_, __) => const HomeScreen()),
           GoRoute(path: Routes.search, builder: (_, __) => const SearchScreen()),
           GoRoute(path: Routes.saved, builder: (_, __) => const SavedScreen()),
           GoRoute(path: Routes.tickets, builder: (_, __) => const TicketsScreen()),
+          // volunteer routes
+          GoRoute(path: Routes.volunteerHome, builder: (_, __) => const VolunteerHomeScreen()),
+          GoRoute(path: Routes.volunteerTraining, builder: (_, __) => const VolunteerTrainingScreen()),
+          // shared
           GoRoute(path: Routes.profile, builder: (_, __) => const ProfileScreen()),
         ],
       ),
