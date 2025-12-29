@@ -2,8 +2,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:sansaar_mobile/core/api/api_client.dart';
 import 'package:sansaar_mobile/features/events/domain/models/event.dart';
 import 'package:sansaar_mobile/features/events/presentation/providers/events_provider.dart';
+import 'package:sansaar_mobile/features/registration/data/registration_repository.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
 import 'package:sansaar_mobile/shared/widgets/app_error_widget.dart';
 import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
@@ -225,19 +227,47 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-class _RegisterButton extends StatelessWidget {
+class _RegisterButton extends ConsumerStatefulWidget {
   const _RegisterButton({required this.event});
   final Event event;
 
   @override
+  ConsumerState<_RegisterButton> createState() => _RegisterButtonState();
+}
+
+class _RegisterButtonState extends ConsumerState<_RegisterButton> {
+  bool _loading = false;
+
+  Future<void> _register() async {
+    setState(() => _loading = true);
+    try {
+      final repo = ref.read(
+          Provider((r) => RegistrationRepository(r.read(apiClientProvider))));
+      final result = await repo.register(eventId: widget.event.id);
+      if (!mounted) return;
+      final isWaitlist = result['waitlisted'] == true;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(isWaitlist
+            ? 'Added to waitlist — position ${result['position']}'
+            : 'Registered! Check My Tickets for your QR code.'),
+      ));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final sold = event.isAtCapacity;
+    final sold = widget.event.isAtCapacity;
     return GestureDetector(
-      onTap: sold
-          ? null
-          : () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Registration coming soon')),
-              ),
+      onTap: (sold || _loading) ? null : _register,
       child: Container(
         width: double.infinity,
         height: 56,
@@ -261,7 +291,7 @@ class _RegisterButton extends StatelessWidget {
               const SizedBox(width: 8),
             ],
             Text(
-              sold ? 'Sold out' : 'Register · ${event.priceDisplay}',
+              sold ? 'Sold out' : _loading ? 'Registering...' : 'Register · ${widget.event.priceDisplay}',
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,

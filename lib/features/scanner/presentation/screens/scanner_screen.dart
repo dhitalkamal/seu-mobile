@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:sansaar_mobile/features/registration/data/registration_repository.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
 
 /// QR code scanner for volunteer check-in at event entrances.
-class ScannerScreen extends StatefulWidget {
+class ScannerScreen extends ConsumerStatefulWidget {
   const ScannerScreen({super.key});
 
   @override
-  State<ScannerScreen> createState() => _ScannerScreenState();
+  ConsumerState<ScannerScreen> createState() => _ScannerScreenState();
 }
 
-class _ScannerScreenState extends State<ScannerScreen> {
+class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   final MobileScannerController _ctrl = MobileScannerController();
   bool _scanned = false;
+  bool _isChecking = false;
 
   @override
   void dispose() {
@@ -20,41 +23,77 @@ class _ScannerScreenState extends State<ScannerScreen> {
     super.dispose();
   }
 
-  void _onDetect(BarcodeCapture capture) {
+  Future<void> _onDetect(BarcodeCapture capture) async {
     if (_scanned) return;
     final code = capture.barcodes.firstOrNull?.rawValue;
     if (code == null) return;
 
-    setState(() => _scanned = true);
-
+    setState(() {
+      _scanned = true;
+      _isChecking = true;
+    });
     _ctrl.stop();
+
+    Map<String, dynamic>? result;
+    String? errorMsg;
+
+    try {
+      result = await ref
+          .read(registrationRepositoryProvider)
+          .checkIn(registrationCode: code, method: 'qr_code');
+    } catch (e) {
+      errorMsg = e.toString().replaceFirst('Exception: ', '');
+    } finally {
+      if (mounted) setState(() => _isChecking = false);
+    }
+
+    if (!mounted) return;
 
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'QR Code Scanned',
-          style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          errorMsg != null ? 'Check-in failed' : 'Checked in!',
+          style: TextStyle(
+            fontFamily: 'Manrope',
+            fontWeight: FontWeight.w700,
+            color: errorMsg != null ? Colors.red : AppColors.textPrimary,
+          ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Event registration ID:',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontFamily: 'Manrope'),
-            ),
-            const SizedBox(height: 6),
-            SelectableText(
-              code,
-              style: const TextStyle(
-                fontSize: 13,
-                fontFamily: 'monospace',
-                color: AppColors.textPrimary,
+            if (errorMsg != null)
+              Text(errorMsg,
+                  style: const TextStyle(
+                      fontSize: 13,
+                      fontFamily: 'Manrope',
+                      color: Colors.red))
+            else ...[
+              const Text('Registration code:',
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                      fontFamily: 'Manrope')),
+              const SizedBox(height: 4),
+              SelectableText(
+                result?['registration_id']?.toString() ?? code,
+                style: const TextStyle(
+                    fontSize: 13,
+                    fontFamily: 'monospace',
+                    color: AppColors.textPrimary),
               ),
-            ),
+              const SizedBox(height: 8),
+              Text(
+                'Checked in at: ${result?['checked_in_at'] ?? 'now'}',
+                style: const TextStyle(
+                    fontSize: 12, color: AppColors.textMuted),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -64,7 +103,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
               setState(() => _scanned = false);
               _ctrl.start();
             },
-            child: const Text('Scan another', style: TextStyle(color: AppColors.textMuted)),
+            child: const Text('Scan another',
+                style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.navy),
@@ -72,7 +112,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
               Navigator.pop(context);
               Navigator.pop(context);
             },
-            child: const Text('Done', style: TextStyle(color: Colors.white)),
+            child:
+                const Text('Done', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
