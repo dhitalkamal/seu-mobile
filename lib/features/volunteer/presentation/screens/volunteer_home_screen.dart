@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:sansaar_mobile/core/router/app_router.dart';
 import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:sansaar_mobile/features/volunteer/domain/models/volunteer_shift.dart';
 import 'package:sansaar_mobile/features/volunteer/presentation/providers/volunteer_provider.dart';
@@ -86,8 +88,10 @@ class VolunteerHomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
 
-              // certification progress
-              Container(
+              // certification / achievements card
+              GestureDetector(
+                onTap: () => context.push(Routes.achievements),
+                child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
@@ -143,6 +147,7 @@ class VolunteerHomeScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+            ),
               const SizedBox(height: 22),
 
               // shifts section

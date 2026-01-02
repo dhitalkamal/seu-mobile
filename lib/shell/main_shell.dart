@@ -111,35 +111,38 @@ class _VolunteerTabBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _TabTile(icon: idx == 0 ? Icons.event_available : Icons.event_available_outlined, label: 'Shifts', active: idx == 0, onTap: () => ctx.go(Routes.volunteerHome)),
-              // Elevated scan button
+              // Elevated scan button — Transform.translate used instead of negative margin
               GestureDetector(
                 onTap: () => ctx.push(Routes.scanner),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      margin: const EdgeInsets.only(bottom: 3, top: -20),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [AppColors.coral, AppColors.gold],
-                        ),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.coral.withAlpha(80),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
+                child: Transform.translate(
+                  offset: const Offset(0, -10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [AppColors.coral, AppColors.gold],
                           ),
-                        ],
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.coral.withAlpha(80),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(Icons.qr_code_scanner, size: 24, color: Colors.white),
                       ),
-                      child: const Icon(Icons.qr_code_scanner, size: 24, color: Colors.white),
-                    ),
-                    const Text('Scan', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.coral, letterSpacing: 0.2)),
-                  ],
+                      const SizedBox(height: 3),
+                      const Text('Scan', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.coral, letterSpacing: 0.2)),
+                    ],
+                  ),
                 ),
               ),
               _TabTile(icon: idx == 2 ? Icons.school : Icons.school_outlined, label: 'Grow', active: idx == 2, onTap: () => ctx.go(Routes.volunteerTraining)),

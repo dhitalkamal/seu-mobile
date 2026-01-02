@@ -15,6 +15,8 @@ import 'package:sansaar_mobile/features/profile/presentation/screens/profile_scr
 import 'package:sansaar_mobile/features/saved/presentation/screens/saved_screen.dart';
 import 'package:sansaar_mobile/features/scanner/presentation/screens/scanner_screen.dart';
 import 'package:sansaar_mobile/features/tickets/presentation/screens/tickets_screen.dart';
+import 'package:sansaar_mobile/features/onboarding/presentation/screens/splash_screen.dart';
+import 'package:sansaar_mobile/features/volunteer/presentation/screens/achievements_screen.dart';
 import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_home_screen.dart';
 import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_training_screen.dart';
 import 'package:sansaar_mobile/shell/main_shell.dart';
@@ -39,8 +41,10 @@ class Routes {
   static const volunteerTraining = '/volunteer/training';
 
   // shared (push routes, no shell)
+  static const splash = '/splash';
   static const notifications = '/notifications';
   static const scanner = '/scanner';
+  static const achievements = '/volunteer/achievements';
 
   static String eventDetail(String id) => '/events/$id';
 }
@@ -87,8 +91,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/events/:id',
         builder: (_, state) => EventDetailScreen(eventId: state.pathParameters['id']!),
       ),
+      GoRoute(path: Routes.splash, builder: (_, __) => const SplashScreen()),
       GoRoute(path: Routes.scanner, builder: (_, __) => const ScannerScreen()),
       GoRoute(path: Routes.notifications, builder: (_, __) => const NotificationsScreen()),
+      GoRoute(path: Routes.achievements, builder: (_, __) => const AchievementsScreen()),
       ShellRoute(
         builder: (_, __, child) => MainShell(child: child),
         routes: [
