@@ -2,7 +2,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sansaar_mobile/core/api/api_client.dart';
+import 'package:sansaar_mobile/core/router/app_router.dart';
 import 'package:sansaar_mobile/features/events/domain/models/event.dart';
 import 'package:sansaar_mobile/features/events/presentation/providers/events_provider.dart';
 import 'package:sansaar_mobile/features/registration/data/registration_repository.dart';
@@ -267,7 +269,7 @@ class _RegisterButtonState extends ConsumerState<_RegisterButton> {
   Widget build(BuildContext context) {
     final sold = widget.event.isAtCapacity;
     return GestureDetector(
-      onTap: (sold || _loading) ? null : _register,
+      onTap: sold ? null : () => context.push('/checkout/cart?eventId=${widget.event.id}&title=${Uri.encodeComponent(widget.event.title)}'),
       child: Container(
         width: double.infinity,
         height: 56,
