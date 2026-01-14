@@ -25,179 +25,150 @@ class ProfileScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text(e.toString())),
         data: (user) {
           if (user == null) return const SizedBox.shrink();
+          final initials = '${user.firstName.isNotEmpty ? user.firstName[0] : ''}${user.lastName.isNotEmpty ? user.lastName[0] : ''}'.toUpperCase();
 
-          final initials = [user.firstName, user.lastName]
-              .where((s) => s.isNotEmpty)
-              .map((s) => s[0].toUpperCase())
-              .join();
-
-          return CustomScrollView(
-            slivers: [
-              // hero header
-              SliverToBoxAdapter(
-                child: Container(
-                  margin: const EdgeInsets.fromLTRB(16, 56, 16, 0),
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.deep, AppColors.navy],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.deep.withAlpha(60),
-                        blurRadius: 30,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
+          return ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              // ── Hero header ────────────────────────────────────────
+              Container(
+                padding: EdgeInsets.fromLTRB(22, MediaQuery.of(context).padding.top + 16, 22, 24),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.deep, AppColors.navy],
                   ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          // avatar
-                          Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withAlpha(20),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white24, width: 1.5),
-                            ),
-                            child: Center(
-                              child: Text(
-                                initials.isEmpty ? '?' : initials,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const MonoLabel(
-                                  '● ATTENDEE',
-                                  size: 9.5,
-                                  color: AppColors.gold,
-                                  tracking: 1.2,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  user.fullName,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                    letterSpacing: -0.4,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  user.email,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.white54,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      if (!user.isEmailVerified) ...[
-                        const SizedBox(height: 14),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        // avatar circle
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          width: 64, height: 64,
                           decoration: BoxDecoration(
-                            color: AppColors.coral.withAlpha(40),
-                            borderRadius: BorderRadius.circular(10),
+                            color: Colors.white.withAlpha(30),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white.withAlpha(60), width: 2),
                           ),
-                          child: Row(
+                          child: Center(
+                            child: Text(initials, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.5)),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.warning_amber_outlined, size: 14, color: AppColors.coral),
-                              const SizedBox(width: 8),
-                              const Expanded(
-                                child: Text(
-                                  'Email not verified — some features are restricted.',
-                                  style: TextStyle(fontSize: 12, color: AppColors.coral),
+                              Text(user.fullName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.4)),
+                              const SizedBox(height: 3),
+                              Text(user.email, style: const TextStyle(fontSize: 12, color: Colors.white54)),
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(colors: [AppColors.deep, AppColors.navy]),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: Colors.white.withAlpha(40)),
                                 ),
+                                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Icon(Icons.circle, size: 6, color: AppColors.gold),
+                                  SizedBox(width: 5),
+                                  Text('ATTENDEE · MEMBER SINCE \'25',
+                                      style: TextStyle(fontFamily: 'monospace', fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Colors.white)),
+                                ]),
                               ),
                             ],
                           ),
                         ),
+                        IconButton(
+                          icon: const Icon(Icons.settings_outlined, color: Colors.white54, size: 22),
+                          onPressed: () {},
+                        ),
                       ],
-
-                      // stats row
-                      const SizedBox(height: 16),
-                      Row(
+                    ),
+                    const SizedBox(height: 18),
+                    // stats card
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Row(
                         children: [
-                          _StatChip(label: 'Events', value: '0'),
-                          const SizedBox(width: 8),
-                          _StatChip(label: 'Saved', value: '0'),
-                          const SizedBox(width: 8),
-                          _StatChip(
-                            label: '2FA',
-                            value: user.mfaEnabled ? 'ON' : 'OFF',
-                            valueColor: user.mfaEnabled ? AppColors.success : AppColors.coral,
-                          ),
+                          _StatCell(value: '18', label: 'ATTENDED'),
+                          _StatDivider(),
+                          _StatCell(value: '3', label: 'UPCOMING'),
+                          _StatDivider(),
+                          _StatCell(value: '4', label: 'FOLLOWING'),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
 
-              // menu sections
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Eyebrow('ACCOUNT', color: AppColors.textMuted, dot: false),
-                      const SizedBox(height: 10),
-                      _MenuGroup(
-                        items: [
-                          _MenuItem(
-                            icon: Icons.lock_outline,
-                            label: 'Change password',
-                            onTap: () => _showChangePasswordSheet(context, ref),
-                          ),
-                          _MenuItem(
-                            icon: user.mfaEnabled ? Icons.security : Icons.security_outlined,
-                            label: 'Two-factor authentication',
-                            trailing: user.mfaEnabled
-                                ? const SeuPill('ENABLED', bg: AppColors.mint, color: Color(0xFF166534), small: true)
-                                : const SeuPill('OFF', bg: AppColors.softCoral, color: AppColors.coral, small: true),
-                            onTap: () {},
-                          ),
-                        ],
+              const SizedBox(height: 24),
+
+              // ── Menu sections ──────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _MenuSection(items: [
+                      _MenuRow(icon: Icons.person_outline, label: 'Edit profile', onTap: () {}),
+                      _MenuRow(icon: Icons.notifications_outlined, label: 'Notifications', badge: '3', onTap: () => context.push(Routes.notifications)),
+                      _MenuRow(icon: Icons.confirmation_number_outlined, label: 'My tickets', badge: '3', onTap: () => context.go(Routes.tickets)),
+                    ]),
+                    const SizedBox(height: 14),
+                    _MenuSection(items: [
+                      _MenuRow(
+                        icon: Icons.volunteer_activism_outlined,
+                        label: 'Become a volunteer',
+                        badgeWidget: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(color: AppColors.coral, borderRadius: BorderRadius.circular(4)),
+                          child: const Text('New', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                        ),
+                        onTap: () => context.push(Routes.volunteerApply),
                       ),
-                      const SizedBox(height: 20),
-                      const Eyebrow('MODE', color: AppColors.textMuted, dot: false),
-                      const SizedBox(height: 10),
-                      _ModeToggleCard(ref: ref),
-                      const SizedBox(height: 30),
-                      PrimaryButton(
+                      _MenuRow(icon: Icons.favorite_border, label: 'Following', badge: '4', onTap: () => context.push(Routes.following)),
+                      _MenuRow(icon: Icons.bookmark_outline, label: 'Saved', badge: '12', onTap: () => context.go(Routes.saved)),
+                    ]),
+                    const SizedBox(height: 14),
+                    _MenuSection(items: [
+                      _MenuRow(
+                        icon: Icons.shield_outlined,
+                        label: 'Security & 2FA',
+                        trailingText: user.mfaEnabled ? '✓' : null,
+                        trailingColor: AppColors.success,
+                        onTap: () => _showChangePasswordSheet(context, ref),
+                      ),
+                      _MenuRow(icon: Icons.credit_card_outlined, label: 'Payment methods', badge: '2', onTap: () {}),
+                      _MenuRow(icon: Icons.language_outlined, label: 'English (UK)', onTap: () {}),
+                    ]),
+                    const SizedBox(height: 14),
+                    // mode toggle
+                    _ModeToggleCard(ref: ref),
+                    const SizedBox(height: 14),
+                    _MenuSection(items: [
+                      _MenuRow(
+                        icon: Icons.logout,
                         label: 'Sign out',
-                        color: AppColors.coral,
-                        onPressed: () async {
+                        labelColor: AppColors.coral,
+                        iconColor: AppColors.coral,
+                        showChevron: false,
+                        onTap: () async {
                           await ref.read(authProvider.notifier).logout();
                           if (context.mounted) context.go(Routes.login);
                         },
                       ),
-                      const SizedBox(height: 40),
-                    ],
-                  ),
+                    ]),
+                    const SizedBox(height: 40),
+                  ],
                 ),
               ),
             ],
@@ -212,58 +183,39 @@ class ProfileScreen extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _ChangePasswordSheet(parentRef: ref),
+      builder: (_) => _ChangePasswordSheet(parentRef: ref),
     );
   }
 }
 
-class _StatChip extends StatelessWidget {
-  const _StatChip({required this.label, required this.value, this.valueColor = Colors.white});
-  final String label;
-  final String value;
-  final Color valueColor;
+class _StatCell extends StatelessWidget {
+  const _StatCell({required this.value, required this.label});
+  final String value, label;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.white.withAlpha(12),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
-                color: valueColor,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label.toUpperCase(),
-              style: const TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 8.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-                color: Colors.white38,
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: Column(children: [
+        Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: AppColors.textPrimary)),
+        const SizedBox(height: 3),
+        Text(label, style: const TextStyle(fontFamily: 'monospace', fontSize: 9.5, fontWeight: FontWeight.w600, letterSpacing: 0.5, color: AppColors.textMuted)),
+      ]),
     );
   }
 }
 
-class _MenuGroup extends StatelessWidget {
-  const _MenuGroup({required this.items});
-  final List<_MenuItem> items;
+class _StatDivider extends StatelessWidget {
+  const _StatDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(width: 1, height: 32, color: AppColors.borderColor);
+  }
+}
+
+class _MenuSection extends StatelessWidget {
+  const _MenuSection({required this.items});
+  final List<_MenuRow> items;
 
   @override
   Widget build(BuildContext context) {
@@ -277,8 +229,7 @@ class _MenuGroup extends StatelessWidget {
         children: List.generate(items.length, (i) => Column(
           children: [
             items[i],
-            if (i < items.length - 1)
-              const Divider(height: 1, indent: 52, color: AppColors.borderColor),
+            if (i < items.length - 1) const Divider(height: 1, indent: 52, color: AppColors.borderColor),
           ],
         )),
       ),
@@ -286,20 +237,26 @@ class _MenuGroup extends StatelessWidget {
   }
 }
 
-class _MenuItem extends StatelessWidget {
-  const _MenuItem({
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
     required this.icon,
     required this.label,
     required this.onTap,
-    this.subtitle,
-    this.trailing,
+    this.badge,
+    this.badgeWidget,
+    this.trailingText,
+    this.trailingColor,
+    this.labelColor,
+    this.iconColor,
+    this.showChevron = true,
   });
-
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final String? subtitle;
-  final Widget? trailing;
+  final String? badge, trailingText;
+  final Color? trailingColor, labelColor, iconColor;
+  final Widget? badgeWidget;
+  final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
@@ -307,42 +264,27 @@ class _MenuItem extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: AppColors.low,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Icon(icon, size: 17, color: AppColors.navy),
-            ),
-            const SizedBox(width: 12),
+            Icon(icon, size: 20, color: iconColor ?? AppColors.navy),
+            const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-                    ),
-                  ],
-                ],
-              ),
+              child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: labelColor ?? AppColors.textPrimary)),
             ),
-            trailing ?? const Icon(Icons.chevron_right, size: 18, color: AppColors.textMuted),
+            if (badgeWidget != null) badgeWidget!
+            else if (badge != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: AppColors.low, borderRadius: BorderRadius.circular(999)),
+                child: Text(badge!, style: const TextStyle(fontFamily: 'monospace', fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
+              )
+            else if (trailingText != null)
+              Text(trailingText!, style: TextStyle(fontFamily: 'monospace', fontSize: 12, fontWeight: FontWeight.w700, color: trailingColor ?? AppColors.textMuted)),
+            if (showChevron) ...[
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right, size: 18, color: AppColors.textMuted),
+            ],
           ],
         ),
       ),
@@ -350,7 +292,63 @@ class _MenuItem extends StatelessWidget {
   }
 }
 
-// ── Change password bottom sheet
+class _ModeToggleCard extends StatelessWidget {
+  const _ModeToggleCard({required this.ref});
+  final WidgetRef ref;
+
+  @override
+  Widget build(BuildContext context) {
+    final mode = ref.watch(appModeProvider);
+    final isVol = mode == AppMode.volunteer;
+
+    return GestureDetector(
+      onTap: () {
+        final next = isVol ? AppMode.attendee : AppMode.volunteer;
+        ref.read(appModeProvider.notifier).state = next;
+        context.go(next == AppMode.volunteer ? Routes.volunteerHome : Routes.home);
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: isVol ? const LinearGradient(colors: [AppColors.deep, AppColors.navy]) : null,
+          color: isVol ? null : AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: isVol ? Colors.transparent : AppColors.borderColor),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36, height: 36,
+              decoration: BoxDecoration(
+                color: isVol ? Colors.white.withAlpha(24) : AppColors.lavender,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(isVol ? Icons.explore_outlined : Icons.volunteer_activism_outlined, size: 18,
+                  color: isVol ? Colors.white : AppColors.navy),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(isVol ? 'Switch to Attendee mode' : 'Switch to Volunteer mode',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: isVol ? Colors.white : AppColors.textPrimary)),
+                  const SizedBox(height: 2),
+                  Text(isVol ? 'Browse events and register' : 'View your shifts and certifications',
+                      style: TextStyle(fontSize: 11.5, color: isVol ? Colors.white60 : AppColors.textMuted)),
+                ],
+              ),
+            ),
+            Icon(Icons.swap_horiz, size: 20, color: isVol ? Colors.white54 : AppColors.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Change password bottom sheet ───────────────────────────────────────────────
+
 class _ChangePasswordSheet extends ConsumerStatefulWidget {
   const _ChangePasswordSheet({required this.parentRef});
   final WidgetRef parentRef;
@@ -368,24 +366,13 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
   bool _done = false;
 
   @override
-  void dispose() {
-    _current.dispose();
-    _newPass.dispose();
-    _confirm.dispose();
-    super.dispose();
-  }
+  void dispose() { _current.dispose(); _newPass.dispose(); _confirm.dispose(); super.dispose(); }
 
   Future<void> _submit() async {
-    if (_newPass.text != _confirm.text) {
-      setState(() => _error = 'Passwords do not match');
-      return;
-    }
+    if (_newPass.text != _confirm.text) { setState(() => _error = 'Passwords do not match'); return; }
     setState(() { _loading = true; _error = null; });
     try {
-      await ref.read(authRepositoryProvider).changePassword(
-        current: _current.text,
-        newPass: _newPass.text,
-      );
+      await ref.read(authRepositoryProvider).changePassword(current: _current.text, newPass: _newPass.text);
       setState(() => _done = true);
     } catch (e) {
       setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
@@ -397,141 +384,28 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      padding: EdgeInsets.only(
-        left: 24, right: 24, top: 24,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 32,
-      ),
+      decoration: const BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      padding: EdgeInsets.only(left: 24, right: 24, top: 24, bottom: MediaQuery.of(context).viewInsets.bottom + 32),
       child: _done
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.check_circle_outline, color: AppColors.success, size: 48),
-                const SizedBox(height: 12),
-                const Display('Password updated.', size: 20),
-                const SizedBox(height: 20),
-                PrimaryButton(label: 'Done', onPressed: () => Navigator.pop(context)),
-              ],
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Display('Change password', size: 22),
-                const SizedBox(height: 20),
-                AppTextField(
-                  controller: _current,
-                  label: 'Current password',
-                  obscure: true,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: 12),
-                AppTextField(
-                  controller: _newPass,
-                  label: 'New password',
-                  obscure: true,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: 12),
-                AppTextField(
-                  controller: _confirm,
-                  label: 'Confirm new password',
-                  obscure: true,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _submit(),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 10),
-                  Text(_error!, style: const TextStyle(color: AppColors.coral, fontSize: 13)),
-                ],
-                const SizedBox(height: 20),
-                PrimaryButton(label: 'Update password', onPressed: _submit, loading: _loading),
-              ],
-            ),
-    );
-  }
-}
-
-/// Volunteer / Attendee mode toggle card shown in Profile.
-class _ModeToggleCard extends StatelessWidget {
-  const _ModeToggleCard({required this.ref});
-  final WidgetRef ref;
-
-  @override
-  Widget build(BuildContext context) {
-    final mode = ref.watch(appModeProvider);
-    final isVolunteer = mode == AppMode.volunteer;
-
-    return GestureDetector(
-      onTap: () {
-        final next = isVolunteer ? AppMode.attendee : AppMode.volunteer;
-        ref.read(appModeProvider.notifier).state = next;
-        context.go(next == AppMode.volunteer ? Routes.volunteerHome : Routes.home);
-      },
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: isVolunteer
-              ? const LinearGradient(colors: [AppColors.deep, AppColors.navy])
-              : null,
-          color: isVolunteer ? null : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isVolunteer ? Colors.transparent : AppColors.borderColor,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: isVolunteer ? Colors.white.withAlpha(24) : AppColors.lavender,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(
-                isVolunteer ? Icons.explore_outlined : Icons.volunteer_activism_outlined,
-                size: 20,
-                color: isVolunteer ? Colors.white : AppColors.navy,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isVolunteer ? 'Switch to Attendee mode' : 'Switch to Volunteer mode',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: isVolunteer ? Colors.white : AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    isVolunteer
-                        ? 'Browse events and register as an attendee'
-                        : 'View your shifts, scanner and certifications',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: isVolunteer ? Colors.white60 : AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.swap_horiz,
-              size: 20,
-              color: isVolunteer ? Colors.white54 : AppColors.textMuted,
-            ),
-          ],
-        ),
-      ),
+          ? Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.check_circle_outline, color: AppColors.success, size: 48),
+              const SizedBox(height: 12),
+              const Display('Password updated.', size: 20),
+              const SizedBox(height: 20),
+              PrimaryButton(label: 'Done', onPressed: () => Navigator.pop(context)),
+            ])
+          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Display('Change password', size: 22),
+              const SizedBox(height: 20),
+              AppTextField(controller: _current, label: 'Current password', obscure: true, textInputAction: TextInputAction.next),
+              const SizedBox(height: 12),
+              AppTextField(controller: _newPass, label: 'New password', obscure: true, textInputAction: TextInputAction.next),
+              const SizedBox(height: 12),
+              AppTextField(controller: _confirm, label: 'Confirm new password', obscure: true, textInputAction: TextInputAction.done, onFieldSubmitted: (_) => _submit()),
+              if (_error != null) ...[const SizedBox(height: 10), Text(_error!, style: const TextStyle(color: AppColors.coral, fontSize: 13))],
+              const SizedBox(height: 20),
+              PrimaryButton(label: 'Update password', onPressed: _submit, loading: _loading),
+            ]),
     );
   }
 }
