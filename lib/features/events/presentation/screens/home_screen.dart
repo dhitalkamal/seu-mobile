@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import 'package:sansaar_mobile/core/router/app_router.dart';
 import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:sansaar_mobile/features/events/domain/models/event.dart';
+import 'package:sansaar_mobile/features/notifications/presentation/providers/notifications_provider.dart';
+import 'package:sansaar_mobile/features/saved/presentation/providers/saved_events_provider.dart';
 import 'package:sansaar_mobile/features/events/presentation/providers/events_provider.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
 import 'package:sansaar_mobile/shared/widgets/app_error_widget.dart';
@@ -29,7 +31,7 @@ class HomeScreen extends ConsumerWidget {
     final eventsAsync = ref.watch(publicEventsProvider((search: null, isFree: null)));
     final user = ref.watch(authProvider).valueOrNull;
     final now = DateTime.now();
-    final dateStr = DateFormat('EEE · MMM d').format(now).toUpperCase();
+    final dateStr = DateFormat('EEE MMM d').format(now).toUpperCase();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -44,7 +46,7 @@ class HomeScreen extends ConsumerWidget {
           onRefresh: () async => ref.invalidate(publicEventsProvider),
           child: CustomScrollView(
             slivers: [
-              // ── Header ──────────────────────────────────────────
+              // Header
               SliverToBoxAdapter(
                 child: SafeArea(
                   bottom: false,
@@ -64,7 +66,7 @@ class HomeScreen extends ConsumerWidget {
                                   style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.6, height: 1.1),
                                   children: [
                                     TextSpan(text: user != null ? 'Hello, ${user.firstName} ' : 'Hello '),
-                                    const TextSpan(text: '—', style: TextStyle(fontStyle: FontStyle.italic, color: AppColors.coral, fontFamily: 'serif')),
+                                    const TextSpan(text: '-', style: TextStyle(fontStyle: FontStyle.italic, color: AppColors.coral, fontFamily: 'serif')),
                                   ],
                                 ),
                               ),
@@ -80,13 +82,19 @@ class HomeScreen extends ConsumerWidget {
                                 decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(11), border: Border.all(color: AppColors.borderColor)),
                                 child: const Icon(Icons.notifications_outlined, size: 20, color: AppColors.textPrimary),
                               ),
-                              Positioned(
-                                top: -2, right: -2,
-                                child: Container(
-                                  width: 14, height: 14,
-                                  decoration: const BoxDecoration(color: AppColors.coral, shape: BoxShape.circle),
-                                  child: const Center(child: Text('2', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Colors.white))),
-                                ),
+                              Consumer(
+                                builder: (ctx, cref, _) {
+                                  final count = cref.watch(unreadCountProvider).valueOrNull ?? 0;
+                                  if (count == 0) return const SizedBox.shrink();
+                                  return Positioned(
+                                    top: -2, right: -2,
+                                    child: Container(
+                                      width: 14, height: 14,
+                                      decoration: const BoxDecoration(color: AppColors.coral, shape: BoxShape.circle),
+                                      child: Center(child: Text('$count', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Colors.white))),
+                                    ),
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -97,11 +105,11 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
 
-              // ── Editorial hero ───────────────────────────────────
+              // Editorial hero
               if (events.isNotEmpty)
                 SliverToBoxAdapter(child: _HeroCard(event: events[0], imageUrl: _imgs[0])),
 
-              // ── Curated for you ──────────────────────────────────
+              // Curated for you
               if (events.length > 1) ...[
                 SliverToBoxAdapter(
                   child: Padding(
@@ -123,7 +131,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
 
-              // ── Browse by format ─────────────────────────────────
+              // Browse by format
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(22, 28, 22, 12),
@@ -148,7 +156,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
 
-              // ── From institutions you follow ─────────────────────
+              // From institutions you follow
               if (events.length > 3) ...[
                 SliverToBoxAdapter(
                   child: Padding(
@@ -184,15 +192,17 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-// ── 380px editorial hero ───────────────────────────────────────────────────────
+// 380px editorial hero
 
-class _HeroCard extends StatelessWidget {
+class _HeroCard extends ConsumerWidget {
   const _HeroCard({required this.event, required this.imageUrl});
   final Event event;
   final String imageUrl;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final savedIds = ref.watch(savedEventsProvider).valueOrNull ?? {};
+    final isSaved = savedIds.contains(event.id);
     return GestureDetector(
       onTap: () => context.push(Routes.eventDetail(event.id)),
       child: Container(
@@ -230,14 +240,20 @@ class _HeroCard extends StatelessWidget {
                     child: const Row(children: [
                       Icon(Icons.circle, size: 6, color: AppColors.gold),
                       SizedBox(width: 5),
-                      Text('FEATURED · THIS WEEK', style: TextStyle(fontFamily: 'monospace', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Colors.white)),
+                      Text('FEATURED - THIS WEEK', style: TextStyle(fontFamily: 'monospace', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Colors.white)),
                     ]),
                   ),
                   const Spacer(),
-                  Container(
-                    width: 36, height: 36,
-                    decoration: BoxDecoration(color: Colors.black.withAlpha(90), shape: BoxShape.circle),
-                    child: const Icon(Icons.bookmark_border, size: 18, color: Colors.white),
+                  GestureDetector(
+                    onTap: () => ref.read(savedEventsProvider.notifier).toggle(event.id),
+                    child: Container(
+                      width: 36, height: 36,
+                      decoration: BoxDecoration(color: Colors.black.withAlpha(90), shape: BoxShape.circle),
+                      child: Icon(
+                        isSaved ? Icons.bookmark_rounded : Icons.bookmark_border,
+                        size: 18, color: isSaved ? AppColors.gold : Colors.white,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -251,7 +267,7 @@ class _HeroCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     MonoLabel(
-                      '${event.location.toUpperCase()} · ${event.status.toUpperCase()}',
+                      '${event.location.toUpperCase()} - ${event.status.toUpperCase()}',
                       size: 10, color: Colors.white70, tracking: 0.8,
                     ),
                     const SizedBox(height: 8),
@@ -263,7 +279,7 @@ class _HeroCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      event.description.length > 80 ? '${event.description.substring(0, 80)}…' : event.description,
+                      event.description.length > 80 ? '${event.description.substring(0, 80)}...' : event.description,
                       maxLines: 2,
                       style: const TextStyle(fontSize: 13.5, color: Colors.white70, height: 1.5),
                     ),
@@ -277,7 +293,7 @@ class _HeroCard extends StatelessWidget {
                             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
                             child: Row(children: [
                               Text(
-                                event.isFree ? 'Register · Free' : 'Register · ${event.priceDisplay}',
+                                event.isFree ? 'Register - Free' : 'Register - ${event.priceDisplay}',
                                 style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.deep),
                               ),
                               const SizedBox(width: 6),
@@ -330,7 +346,7 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-// ── 230px horizontal scroll card ──────────────────────────────────────────────
+// 230px horizontal scroll card
 
 class _HorizontalCard extends StatelessWidget {
   const _HorizontalCard({required this.event, required this.imageUrl});
@@ -381,7 +397,7 @@ class _HorizontalCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: AppColors.textPrimary, height: 1.25)),
                   const SizedBox(height: 4),
                   Text(
-                    '${event.location} · ${event.priceDisplay}',
+                    '${event.location} - ${event.priceDisplay}',
                     style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                   ),
                 ],
@@ -394,7 +410,7 @@ class _HorizontalCard extends StatelessWidget {
   }
 }
 
-// ── Category tile ──────────────────────────────────────────────────────────────
+// 
 
 class _CategoryTile extends StatelessWidget {
   const _CategoryTile({required this.label, required this.icon, required this.color});
@@ -420,7 +436,7 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
-// ── Section header ─────────────────────────────────────────────────────────────
+// 
 
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.label, this.action, this.labelColor = AppColors.textMuted});
@@ -441,7 +457,7 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-// ── Following institution card ─────────────────────────────────────────────────
+// 
 
 class _FollowingCard extends StatelessWidget {
   const _FollowingCard({required this.event, required this.imageUrl});
@@ -486,7 +502,7 @@ class _FollowingCard extends StatelessWidget {
   }
 }
 
-// ── Empty state ────────────────────────────────────────────────────────────────
+// 
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.onRefresh});

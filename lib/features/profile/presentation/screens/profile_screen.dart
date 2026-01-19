@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sansaar_mobile/core/mode/app_mode_provider.dart';
 import 'package:sansaar_mobile/core/router/app_router.dart';
+import 'package:sansaar_mobile/features/registration/presentation/providers/registration_provider.dart';
 import 'package:sansaar_mobile/features/auth/data/auth_repository.dart';
 import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
@@ -30,7 +31,7 @@ class ProfileScreen extends ConsumerWidget {
           return ListView(
             padding: EdgeInsets.zero,
             children: [
-              // ── Hero header ────────────────────────────────────────
+              // Hero header
               Container(
                 padding: EdgeInsets.fromLTRB(22, MediaQuery.of(context).padding.top + 16, 22, 24),
                 decoration: const BoxDecoration(
@@ -75,7 +76,7 @@ class ProfileScreen extends ConsumerWidget {
                                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
                                   Icon(Icons.circle, size: 6, color: AppColors.gold),
                                   SizedBox(width: 5),
-                                  Text('ATTENDEE · MEMBER SINCE \'25',
+                                  Text('ATTENDEE - MEMBER SINCE 25',
                                       style: TextStyle(fontFamily: 'monospace', fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Colors.white)),
                                 ]),
                               ),
@@ -89,22 +90,30 @@ class ProfileScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    // stats card
-                    Container(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Row(
-                        children: [
-                          _StatCell(value: '18', label: 'ATTENDED'),
-                          _StatDivider(),
-                          _StatCell(value: '3', label: 'UPCOMING'),
-                          _StatDivider(),
-                          _StatCell(value: '4', label: 'FOLLOWING'),
-                        ],
-                      ),
+                    // stats card with real registration counts
+                    Consumer(
+                      builder: (ctx, cref, _) {
+                        final regsAsync = cref.watch(myRegistrationsProvider);
+                        final regs = regsAsync.valueOrNull ?? [];
+                        final attended = regs.where((r) => r.status == 'checked_in').length;
+                        final upcoming = regs.where((r) => r.status == 'confirmed' || r.status == 'pending').length;
+                        return Container(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              _StatCell(value: '$attended', label: 'ATTENDED'),
+                              const _StatDivider(),
+                              _StatCell(value: '$upcoming', label: 'UPCOMING'),
+                              const _StatDivider(),
+                              const _StatCell(value: '0', label: 'FOLLOWING'),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -112,7 +121,7 @@ class ProfileScreen extends ConsumerWidget {
 
               const SizedBox(height: 24),
 
-              // ── Menu sections ──────────────────────────────────────
+              // Menu sections
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 22),
                 child: Column(
@@ -143,7 +152,7 @@ class ProfileScreen extends ConsumerWidget {
                       _MenuRow(
                         icon: Icons.shield_outlined,
                         label: 'Security & 2FA',
-                        trailingText: user.mfaEnabled ? '✓' : null,
+                        trailingText: user.mfaEnabled ? 'ON' : null,
                         trailingColor: AppColors.success,
                         onTap: () => _showChangePasswordSheet(context, ref),
                       ),
@@ -347,7 +356,7 @@ class _ModeToggleCard extends StatelessWidget {
   }
 }
 
-// ── Change password bottom sheet ───────────────────────────────────────────────
+// Change password bottom sheet
 
 class _ChangePasswordSheet extends ConsumerStatefulWidget {
   const _ChangePasswordSheet({required this.parentRef});
