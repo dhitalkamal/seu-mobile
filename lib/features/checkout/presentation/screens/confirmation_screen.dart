@@ -5,13 +5,18 @@ import 'package:sansaar_mobile/core/router/app_router.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
 import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
 
-/// Confirmation — success state with QR ticket. Step 3 of 3.
+/// Confirmation - success state with real QR ticket. Step 3 of 3.
 class ConfirmationScreen extends StatelessWidget {
-  const ConfirmationScreen({super.key, required this.eventTitle, required this.eventId});
-  final String eventTitle;
-  final String eventId;
+  const ConfirmationScreen({
+    super.key,
+    required this.eventTitle,
+    required this.registrationCode,
+    required this.orderId,
+  });
 
-  static final _code = 'A7K2-9XQ4';
+  final String eventTitle;
+  final String registrationCode;
+  final String orderId;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +115,7 @@ class ConfirmationScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const MonoLabel('ALBRIGHT INSTITUTE · OCT 12', size: 9.5, color: AppColors.textMuted),
+                  const MonoLabel('ALBRIGHT INSTITUTE - OCT 12', size: 9.5, color: AppColors.textMuted),
                   const SizedBox(height: 8),
                   Text(
                     eventTitle,
@@ -130,7 +135,7 @@ class ConfirmationScreen extends StatelessWidget {
                       border: Border.all(color: AppColors.deep, width: 2.5),
                     ),
                     child: QrImageView(
-                      data: eventId,
+                      data: registrationCode,
                       version: QrVersions.auto,
                       eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deep),
                       dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.deep),
@@ -138,11 +143,11 @@ class ConfirmationScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    _code,
+                    registrationCode,
                     style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700, letterSpacing: 4, fontSize: 18, color: AppColors.textPrimary),
                   ),
                   const SizedBox(height: 5),
-                  const Text('Show at the door · works offline', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  const Text('Show at the door - works offline', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
                 ],
               ),
             ),
