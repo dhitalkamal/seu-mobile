@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sansaar_mobile/features/volunteer/data/volunteer_repository.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
 import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
 import 'package:sansaar_mobile/shared/widgets/primary_button.dart';
 
-/// Volunteer apply screen — skills picker, availability grid, submit application.
-class VolunteerApplyScreen extends StatefulWidget {
-  const VolunteerApplyScreen({super.key});
+/// Volunteer apply screen - submit application for a specific volunteer role.
+class VolunteerApplyScreen extends ConsumerStatefulWidget {
+  const VolunteerApplyScreen({super.key, required this.roleId});
+
+  /// The volunteer role ID to apply to.
+  final String roleId;
 
   @override
-  State<VolunteerApplyScreen> createState() => _VolunteerApplyScreenState();
+  ConsumerState<VolunteerApplyScreen> createState() => _VolunteerApplyScreenState();
 }
 
-class _VolunteerApplyScreenState extends State<VolunteerApplyScreen> {
+class _VolunteerApplyScreenState extends ConsumerState<VolunteerApplyScreen> {
   final _skills = {
     'Front-of-house': true,
     'Stage management': false,
@@ -42,7 +47,7 @@ class _VolunteerApplyScreenState extends State<VolunteerApplyScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Eyebrow('● BECOME A VOLUNTEER', color: AppColors.coral),
+            const Eyebrow('BECOME A VOLUNTEER', color: AppColors.coral),
             const SizedBox(height: 10),
             RichText(
               text: const TextSpan(
@@ -67,7 +72,7 @@ class _VolunteerApplyScreenState extends State<VolunteerApplyScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Eyebrow('● WHAT YOU GET', color: AppColors.coral),
+                  const Eyebrow('WHAT YOU GET', color: AppColors.coral),
                   const SizedBox(height: 14),
                   ...[
                     [Icons.workspace_premium_outlined, 'Certificates after 5 modules + 1 shift'],
@@ -86,7 +91,7 @@ class _VolunteerApplyScreenState extends State<VolunteerApplyScreen> {
             ),
             const SizedBox(height: 22),
 
-            const Eyebrow('YOUR SKILLS · PICK ALL THAT APPLY', color: AppColors.textMuted, dot: false),
+            const Eyebrow('YOUR SKILLS - PICK ALL THAT APPLY', color: AppColors.textMuted, dot: false),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -188,13 +193,25 @@ class _VolunteerApplyScreenState extends State<VolunteerApplyScreen> {
           loading: _loading,
           onPressed: () async {
             setState(() => _loading = true);
-            await Future.delayed(const Duration(seconds: 1));
-            if (!mounted) return;
-            setState(() => _loading = false);
-            Navigator.pop(context);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Application submitted! We\'ll notify you within 24 hours.')),
-            );
+            try {
+              await ref
+                  .read(volunteerRepositoryProvider)
+                  .applyToRole(widget.roleId);
+              if (!mounted) return;
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Application submitted! We\'ll notify you within 24 hours.'),
+                ),
+              );
+            } on Exception catch (e) {
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+              );
+            } finally {
+              if (mounted) setState(() => _loading = false);
+            }
           },
         ),
       ),
