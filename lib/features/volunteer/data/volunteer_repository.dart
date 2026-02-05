@@ -30,4 +30,16 @@ class VolunteerRepository {
       throwApiException(e);
     }
   }
+
+  /// Apply to a volunteer role. Returns the created application data.
+  Future<Map<String, dynamic>> applyToRole(String roleId) async {
+    try {
+      final res = await _dio.post(
+        '/volunteer/api/v1/volunteers/roles/$roleId/apply/',
+      );
+      return res.data['data'] as Map<String, dynamic>? ?? {};
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
 }
