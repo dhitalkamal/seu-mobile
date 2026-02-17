@@ -50,6 +50,7 @@ class Routes {
   static const scanner = '/scanner';
   static const achievements = '/volunteer/achievements';
   static const volunteerApply = '/volunteer/apply';
+  static String volunteerApplyForRole(String roleId) => '/volunteer/apply/$roleId';
   static const institution = '/institutions';
   static const following = '/following';
   static String cart(String eventId, String eventTitle) => '/checkout/cart?eventId=$eventId&title=$eventTitle';
@@ -103,7 +104,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.scanner, builder: (_, __) => const ScannerScreen()),
       GoRoute(path: Routes.notifications, builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: Routes.achievements, builder: (_, __) => const AchievementsScreen()),
-      GoRoute(path: Routes.volunteerApply, builder: (_, __) => const VolunteerApplyScreen()),
+      GoRoute(
+        path: '${Routes.volunteerApply}/:roleId',
+        builder: (_, state) => VolunteerApplyScreen(
+          roleId: state.pathParameters['roleId'] ?? '',
+        ),
+      ),
       GoRoute(path: Routes.institution, builder: (_, __) => const InstitutionScreen()),
       GoRoute(path: Routes.following, builder: (_, __) => const FollowingScreen()),
       GoRoute(
