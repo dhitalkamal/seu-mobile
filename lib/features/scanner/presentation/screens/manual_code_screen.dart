@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sansaar_mobile/features/registration/data/registration_repository.dart';
 import 'package:sansaar_mobile/features/scanner/presentation/screens/scan_success_screen.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
 import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
 
-/// Manual code entry — 8-character fallback when QR can't be scanned.
-class ManualCodeScreen extends StatefulWidget {
+/// Manual code entry - 8-character fallback when QR can't be scanned.
+class ManualCodeScreen extends ConsumerStatefulWidget {
   const ManualCodeScreen({super.key});
 
   @override
-  State<ManualCodeScreen> createState() => _ManualCodeScreenState();
+  ConsumerState<ManualCodeScreen> createState() => _ManualCodeScreenState();
 }
 
-class _ManualCodeScreenState extends State<ManualCodeScreen> {
+class _ManualCodeScreenState extends ConsumerState<ManualCodeScreen> {
   final _ctrl = TextEditingController();
   bool _loading = false;
   String? _error;
@@ -29,21 +31,30 @@ class _ManualCodeScreenState extends State<ManualCodeScreen> {
       return;
     }
     setState(() { _loading = true; _error = null; });
-    await Future.delayed(const Duration(milliseconds: 800));
-    if (!mounted) return;
-    setState(() => _loading = false);
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => ScanSuccessScreen(
-          attendeeName: 'Helena Voss',
-          ticketCode: code,
-          tier: 'Patron',
-          addOns: 'Lunch + Afterparty',
-          checkedInCount: 848,
-          onScanNext: () => Navigator.of(context).pop(),
+    try {
+      final result = await ref.read(registrationRepositoryProvider).checkIn(
+        registrationCode: code,
+        method: 'manual',
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ScanSuccessScreen(
+            attendeeName: (result['user_id'] ?? '').toString().substring(0, 8),
+            ticketCode: code,
+            tier: 'General',
+            addOns: '',
+            checkedInCount: 1,
+            onScanNext: () => Navigator.of(context).pop(),
+          ),
         ),
-      ),
-    );
+      );
+    } on Exception catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -74,7 +85,7 @@ class _ManualCodeScreenState extends State<ManualCodeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Center(child: MonoLabel('● 8-CHARACTER CODE FALLBACK', size: 10.5, color: AppColors.gold, tracking: 1.2)),
+            const Center(child: MonoLabel('8-CHARACTER CODE FALLBACK', size: 10.5, color: AppColors.gold, tracking: 1.2)),
             const SizedBox(height: 14),
             const Center(
               child: Text('From the attendee\'s email.', textAlign: TextAlign.center,
@@ -92,7 +103,7 @@ class _ManualCodeScreenState extends State<ManualCodeScreen> {
                   children: [
                     if (i == 4) Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text('—', style: TextStyle(fontSize: 22, color: Colors.white.withAlpha(100))),
+                      child: Text('--', style: TextStyle(fontSize: 22, color: Colors.white.withAlpha(100))),
                     ),
                     Container(
                       width: 34, height: 50,
