@@ -1,42 +1,91 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
-import 'package:sansaar_mobile/features/registration/presentation/providers/registration_provider.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/app_error_widget.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
+import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:mobile/features/registration/presentation/providers/registration_provider.dart';
+import 'package:mobile/features/tickets/domain/models/ticket.dart';
+import 'package:mobile/features/tickets/presentation/providers/tickets_provider.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/app_error_widget.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
 
-class TicketsScreen extends ConsumerWidget {
+class TicketsScreen extends ConsumerStatefulWidget {
   const TicketsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final registrationsAsync = ref.watch(myRegistrationsProvider);
+  ConsumerState<TicketsScreen> createState() => _TicketsScreenState();
+}
+
+class _TicketsScreenState extends ConsumerState<TicketsScreen> {
+  Timer? _retryTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // poll every 30 seconds while offline so we reconnect automatically
+    _retryTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (ref.read(isOfflineModeProvider)) {
+        ref.invalidate(myRegistrationsProvider);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _retryTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isOffline = ref.watch(isOfflineModeProvider);
+    final ticketsAsync = ref.watch(ticketsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         bottom: false,
-        child: registrationsAsync.when(
+        child: ticketsAsync.when(
           loading: () => const LoadingWidget(),
           error: (e, _) => AppErrorWidget(
-            message: e.toString().replaceFirst('Exception: ', ''),
-            onRetry: () => ref.invalidate(myRegistrationsProvider),
+            error: e,
+            onRetry: () => ref.invalidate(ticketsProvider),
           ),
-          data: (registrations) {
-            final upcoming = registrations
-                .where((r) => r.status == 'confirmed' || r.status == 'pending')
+          data: (tickets) {
+            final upcoming = tickets
+                .where((t) => t.status == 'confirmed' || t.status == 'pending')
                 .toList();
-            final past = registrations.where((r) => r.status == 'cancelled').toList();
-            final waitlisted = registrations.where((r) => r.status == 'waitlisted').toList();
+            final past = tickets.where((t) => t.status == 'cancelled').toList();
+            final waitlisted = tickets.where((t) => t.status == 'waitlisted').toList();
 
             return CustomScrollView(
               slivers: [
+                // offline mode banner
+                if (isOffline)
+                  SliverToBoxAdapter(
+                    child: Container(
+                      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF92400E),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.wifi_off, size: 16, color: Colors.white),
+                          SizedBox(width: 8),
+                          Text(
+                            'Offline mode - showing cached tickets',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
@@ -65,9 +114,9 @@ class TicketsScreen extends ConsumerWidget {
                       decoration: BoxDecoration(color: AppColors.low, borderRadius: BorderRadius.circular(12)),
                       child: Row(
                         children: [
-                          _TabChip(label: 'Upcoming · ${upcoming.length}', active: true),
-                          _TabChip(label: 'Past · ${past.length}'),
-                          _TabChip(label: 'Waitlist · ${waitlisted.length}'),
+                          _TabChip(label: 'Upcoming - ${upcoming.length}', active: true),
+                          _TabChip(label: 'Past - ${past.length}'),
+                          _TabChip(label: 'Waitlist - ${waitlisted.length}'),
                         ],
                       ),
                     ),
@@ -88,7 +137,7 @@ class TicketsScreen extends ConsumerWidget {
                       delegate: SliverChildBuilderDelegate(
                         (context, i) => Padding(
                           padding: const EdgeInsets.only(bottom: 14),
-                          child: _TicketCard(registration: upcoming[i], featured: i == 0),
+                          child: _TicketCard(ticket: upcoming[i], featured: i == 0),
                         ),
                         childCount: upcoming.length,
                       ),
@@ -127,16 +176,9 @@ class _TabChip extends StatelessWidget {
 }
 
 class _TicketCard extends ConsumerWidget {
-  const _TicketCard({required this.registration, this.featured = false});
-  final dynamic registration;
+  const _TicketCard({required this.ticket, this.featured = false});
+  final Ticket ticket;
   final bool featured;
-
-  String get _code => registration.registrationCode as String? ?? 'XXXX-XXXX';
-
-  String _daysLabel() {
-    // Placeholder — real data would come from event fetch
-    return 'IN 4 DAYS';
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -152,7 +194,6 @@ class _TicketCard extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
-            // top accent stripe on featured
             if (featured)
               Container(
                 height: 4,
@@ -160,18 +201,16 @@ class _TicketCard extends ConsumerWidget {
                   gradient: LinearGradient(colors: [AppColors.coral, AppColors.gold]),
                 ),
               ),
-            // main content
             Padding(
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  // QR preview
                   Container(
                     width: 64, height: 64,
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
                     child: QrImageView(
-                      data: registration.id?.toString() ?? 'ticket',
+                      data: ticket.id,
                       version: QrVersions.auto,
                       eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deep),
                       dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.deep),
@@ -184,23 +223,23 @@ class _TicketCard extends ConsumerWidget {
                       children: [
                         Row(
                           children: [
-                            Eyebrow('● OCT 12', color: featured ? AppColors.gold : AppColors.coral, dot: false),
+                            Eyebrow('● ${ticket.eventDate}', color: featured ? AppColors.gold : AppColors.coral, dot: false),
                             if (featured) ...[
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(color: Colors.white.withAlpha(28), borderRadius: BorderRadius.circular(20)),
-                                child: Text(_daysLabel(), style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: AppColors.gold)),
+                                child: Text(ticket.countdown, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: AppColors.gold)),
                               ),
                             ],
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text('Event', maxLines: 2, overflow: TextOverflow.ellipsis,
+                        Text(ticket.eventTitle, maxLines: 2, overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.3,
                                 color: featured ? Colors.white : AppColors.textPrimary, height: 1.2)),
                         const SizedBox(height: 3),
-                        Text('Albright Institute',
+                        Text(ticket.eventLocation,
                             style: TextStyle(fontSize: 11, color: featured ? Colors.white60 : AppColors.textMuted)),
                       ],
                     ),
@@ -209,7 +248,6 @@ class _TicketCard extends ConsumerWidget {
                 ],
               ),
             ),
-            // dashed divider with side cutouts
             Stack(
               clipBehavior: Clip.none,
               children: [
@@ -223,7 +261,6 @@ class _TicketCard extends ConsumerWidget {
                     decoration: BoxDecoration(color: AppColors.background, shape: BoxShape.circle))),
               ],
             ),
-            // code footer
             Container(
               color: featured ? Colors.white.withAlpha(10) : AppColors.low,
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
@@ -233,7 +270,7 @@ class _TicketCard extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_code, style: TextStyle(fontFamily: 'monospace', fontSize: 13,
+                        Text(ticket.code, style: TextStyle(fontFamily: 'monospace', fontSize: 13,
                             fontWeight: FontWeight.w700, letterSpacing: 2.5,
                             color: featured ? Colors.white : AppColors.textPrimary)),
                         const SizedBox(height: 2),
@@ -254,17 +291,18 @@ class _TicketCard extends ConsumerWidget {
   void _showFullQr(BuildContext context, WidgetRef ref) {
     final user = ref.read(authProvider).valueOrNull;
     Navigator.of(context).push(PageRouteBuilder(
-      pageBuilder: (_, __, ___) => _QrFullScreen(code: _code, userName: user?.fullName ?? 'Attendee'),
+      pageBuilder: (_, __, ___) => _QrFullScreen(
+        ticket: ticket,
+        userName: user?.fullName ?? 'Attendee',
+      ),
       transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
     ));
   }
 }
 
-// ── Full-screen dark QR ticket (Image 10) ─────────────────────────────────────
-
 class _QrFullScreen extends StatelessWidget {
-  const _QrFullScreen({required this.code, required this.userName});
-  final String code;
+  const _QrFullScreen({required this.ticket, required this.userName});
+  final Ticket ticket;
   final String userName;
 
   @override
@@ -274,7 +312,6 @@ class _QrFullScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            // top bar
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
               child: Row(
@@ -308,7 +345,6 @@ class _QrFullScreen extends StatelessWidget {
                 ],
               ),
             ),
-            // ticket card
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(22),
@@ -323,7 +359,6 @@ class _QrFullScreen extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          // coral-gold stripe
                           Container(
                             height: 5,
                             margin: const EdgeInsets.only(bottom: 18),
@@ -332,26 +367,28 @@ class _QrFullScreen extends StatelessWidget {
                               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                             ),
                           ),
-                          const MonoLabel('● ALBRIGHT INSTITUTE', size: 9.5, color: AppColors.textMuted, tracking: 1.0),
+                          MonoLabel('● ${ticket.eventLocation.toUpperCase()}', size: 9.5, color: AppColors.textMuted, tracking: 1.0),
                           const SizedBox(height: 8),
-                          const Text('Quantum Computing Summit',
+                          Text(ticket.eventTitle,
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.textPrimary)),
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.textPrimary)),
                           const SizedBox(height: 12),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Icon(Icons.event_outlined, size: 13, color: AppColors.textMuted),
-                              SizedBox(width: 4),
-                              Text('Oct 12 · 9am', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
-                              SizedBox(width: 14),
-                              Icon(Icons.place_outlined, size: 13, color: AppColors.textMuted),
-                              SizedBox(width: 4),
-                              Text('East Atrium', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                            children: [
+                              const Icon(Icons.event_outlined, size: 13, color: AppColors.textMuted),
+                              const SizedBox(width: 4),
+                              Text(ticket.eventDateTime, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                              const SizedBox(width: 14),
+                              const Icon(Icons.place_outlined, size: 13, color: AppColors.textMuted),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(ticket.eventLocation, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 18),
-                          // QR code
                           Container(
                             width: 210, height: 210,
                             padding: const EdgeInsets.all(14),
@@ -361,17 +398,18 @@ class _QrFullScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: QrImageView(
-                              data: code,
+                              data: ticket.code,
                               version: QrVersions.auto,
                               eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deep),
                               dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.deep),
                             ),
                           ),
                           const SizedBox(height: 16),
-                          Text(code.replaceAll('-', ' - '),
+                          Text(ticket.code.replaceAll('-', ' - '),
                               style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700, letterSpacing: 3.5, fontSize: 18, color: AppColors.textPrimary)),
                           const SizedBox(height: 5),
-                          const Text('1 attendee · General admission', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                          Text('${ticket.registration.quantity} attendee - General admission',
+                              style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
                           const SizedBox(height: 12),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -381,7 +419,7 @@ class _QrFullScreen extends StatelessWidget {
                               children: [
                                 const Icon(Icons.badge_outlined, size: 14, color: AppColors.textMuted),
                                 const SizedBox(width: 5),
-                                Text('Sasha Patel', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                                Text(userName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                               ],
                             ),
                           ),
@@ -389,7 +427,6 @@ class _QrFullScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    // Works offline card
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -402,12 +439,11 @@ class _QrFullScreen extends StatelessWidget {
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('Works offline', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white)),
                           SizedBox(height: 3),
-                          Text('Cached at registration — no signal needed at the door.', style: TextStyle(fontSize: 11.5, color: Colors.white60, height: 1.4)),
+                          Text('Cached at registration, no signal needed at the door.', style: TextStyle(fontSize: 11.5, color: Colors.white60, height: 1.4)),
                         ])),
                       ]),
                     ),
                     const SizedBox(height: 16),
-                    // 3-column action grid
                     Row(
                       children: [
                         _DarkActionBtn(icon: Icons.calendar_month_outlined, label: 'Calendar'),

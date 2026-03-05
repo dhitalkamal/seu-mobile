@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sansaar_mobile/features/registration/domain/models/registration.dart';
+import 'package:mobile/features/registration/domain/models/registration.dart';
 
 final qrCacheServiceProvider = Provider<QrCacheService>((_) => QrCacheService());
 
