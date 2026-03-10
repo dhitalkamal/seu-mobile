@@ -1,29 +1,34 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sansaar_mobile/core/mode/app_mode_provider.dart';
-import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
-import 'package:sansaar_mobile/features/auth/presentation/screens/forgot_password_screen.dart';
-import 'package:sansaar_mobile/features/auth/presentation/screens/login_screen.dart';
-import 'package:sansaar_mobile/features/auth/presentation/screens/mfa_screen.dart';
-import 'package:sansaar_mobile/features/auth/presentation/screens/register_screen.dart';
-import 'package:sansaar_mobile/features/auth/presentation/screens/verify_email_screen.dart';
-import 'package:sansaar_mobile/features/events/presentation/screens/event_detail_screen.dart';
-import 'package:sansaar_mobile/features/events/presentation/screens/home_screen.dart';
-import 'package:sansaar_mobile/features/events/presentation/screens/search_screen.dart';
-import 'package:sansaar_mobile/features/notifications/presentation/screens/notifications_screen.dart';
-import 'package:sansaar_mobile/features/profile/presentation/screens/profile_screen.dart';
-import 'package:sansaar_mobile/features/saved/presentation/screens/saved_screen.dart';
-import 'package:sansaar_mobile/features/scanner/presentation/screens/scanner_screen.dart';
-import 'package:sansaar_mobile/features/tickets/presentation/screens/tickets_screen.dart';
-import 'package:sansaar_mobile/features/checkout/presentation/screens/cart_screen.dart';
-import 'package:sansaar_mobile/features/institutions/presentation/screens/institution_screen.dart';
-import 'package:sansaar_mobile/features/onboarding/presentation/screens/splash_screen.dart';
-import 'package:sansaar_mobile/features/saved/presentation/screens/following_screen.dart';
-import 'package:sansaar_mobile/features/volunteer/presentation/screens/achievements_screen.dart';
-import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_apply_screen.dart';
-import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_home_screen.dart';
-import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_training_screen.dart';
-import 'package:sansaar_mobile/shell/main_shell.dart';
+import 'package:mobile/core/mode/app_mode_provider.dart';
+import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:mobile/features/auth/presentation/screens/forgot_password_screen.dart';
+import 'package:mobile/features/auth/presentation/screens/login_screen.dart';
+import 'package:mobile/features/auth/presentation/screens/mfa_screen.dart';
+import 'package:mobile/features/auth/presentation/screens/register_screen.dart';
+import 'package:mobile/features/auth/presentation/screens/verify_email_screen.dart';
+import 'package:mobile/features/events/presentation/screens/event_detail_screen.dart';
+import 'package:mobile/features/events/presentation/screens/home_screen.dart';
+import 'package:mobile/features/events/presentation/screens/live_event_screen.dart';
+import 'package:mobile/features/events/presentation/screens/rate_event_screen.dart';
+import 'package:mobile/features/events/presentation/screens/search_screen.dart';
+import 'package:mobile/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:mobile/features/profile/presentation/screens/account_screen.dart';
+import 'package:mobile/features/registration/presentation/screens/registration_screen.dart';
+import 'package:mobile/features/profile/presentation/screens/profile_screen.dart';
+import 'package:mobile/features/saved/presentation/screens/saved_screen.dart';
+import 'package:mobile/features/scanner/presentation/screens/scanner_screen.dart';
+import 'package:mobile/features/tickets/presentation/screens/tickets_screen.dart';
+import 'package:mobile/features/checkout/presentation/screens/cart_screen.dart';
+import 'package:mobile/features/institutions/presentation/screens/institution_screen.dart';
+import 'package:mobile/features/onboarding/presentation/screens/splash_screen.dart';
+import 'package:mobile/features/saved/presentation/screens/following_screen.dart';
+import 'package:mobile/features/volunteer/presentation/screens/achievements_screen.dart';
+import 'package:mobile/features/volunteer/presentation/screens/volunteer_apply_screen.dart';
+import 'package:mobile/features/volunteer/presentation/screens/volunteer_home_screen.dart';
+import 'package:mobile/features/volunteer/presentation/screens/volunteer_training_screen.dart';
+import 'package:mobile/shell/main_shell.dart';
 
 class Routes {
   // auth
@@ -50,22 +55,57 @@ class Routes {
   static const scanner = '/scanner';
   static const achievements = '/volunteer/achievements';
   static const volunteerApply = '/volunteer/apply';
-  static String volunteerApplyForRole(String roleId) => '/volunteer/apply/$roleId';
+  static String volunteerApplyForRole(String roleId, {required String eventId}) =>
+      '/volunteer/apply/$roleId?eventId=$eventId';
+  static const account = '/account';
   static const institution = '/institutions';
   static const following = '/following';
-  static String cart(String eventId, String eventTitle) => '/checkout/cart?eventId=$eventId&title=$eventTitle';
+  static String cart(String eventId, String eventTitle) =>
+      '/checkout/cart?eventId=$eventId&title=$eventTitle';
+
+  static String registration(String eventId, String eventTitle) =>
+      '/events/$eventId/register?title=$eventTitle';
 
   static String eventDetail(String id) => '/events/$id';
+  static String liveEvent(String title, {String? eventId}) =>
+      '/events/live?title=$title${eventId != null ? '&eventId=$eventId' : ''}';
+  static String rateEvent(String title) => '/events/rate?title=$title';
 }
 
+// ---------------------------------------------------------------------------
+// Notifier that fires whenever auth or mode state changes so GoRouter
+// re-evaluates its redirect without being recreated.
+// ---------------------------------------------------------------------------
+class _RouterNotifier extends ChangeNotifier {
+  _RouterNotifier(this._ref) {
+    _ref.listen(authProvider, (_, __) => notifyListeners());
+    _ref.listen(appModeProvider, (_, __) => notifyListeners());
+  }
+  final Ref _ref;
+}
+
+final _routerNotifierProvider = Provider<_RouterNotifier>(
+  (ref) => _RouterNotifier(ref),
+);
+
+/// Stable GoRouter - created once, redirect re-runs via refreshListenable.
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authProvider);
-  final mode = ref.watch(appModeProvider);
+  final notifier = ref.watch(_routerNotifierProvider);
 
   return GoRouter(
     initialLocation: Routes.home,
+    refreshListenable: notifier,
     redirect: (context, state) {
+      final authState = ref.read(authProvider);
+      final mode = ref.read(appModeProvider);
+
+      // While auth is loading (cold start token check), don't redirect -
+      // the current route stays, and the splash/loading widget handles UI.
       if (authState.isLoading) return null;
+
+      // If auth errored (network down, server error) but tokens still exist,
+      // also don't redirect - let the error-retry screen handle it.
+      if (authState.hasError) return null;
 
       final isAuth = authState.valueOrNull != null;
       final loc = state.matchedLocation;
@@ -96,6 +136,28 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.mfa,
         builder: (_, state) => MfaScreen(userId: state.extra as String? ?? ''),
       ),
+      // ! static /events/* routes must come before /events/:id to avoid capture
+      GoRoute(
+        path: '/events/live',
+        builder: (_, state) => LiveEventScreen(
+          eventTitle: state.uri.queryParameters['title'] ?? 'Event',
+          eventId: state.uri.queryParameters['eventId'],
+        ),
+      ),
+      GoRoute(
+        path: '/events/rate',
+        builder: (_, state) => RateEventScreen(
+          eventTitle: state.uri.queryParameters['title'] ?? 'Event',
+        ),
+      ),
+      // ! /events/:id/register must come before /events/:id to avoid capture
+      GoRoute(
+        path: '/events/:id/register',
+        builder: (_, state) => RegistrationScreen(
+          eventId: state.pathParameters['id']!,
+          eventTitle: state.uri.queryParameters['title'] ?? 'Event',
+        ),
+      ),
       GoRoute(
         path: '/events/:id',
         builder: (_, state) => EventDetailScreen(eventId: state.pathParameters['id']!),
@@ -108,8 +170,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '${Routes.volunteerApply}/:roleId',
         builder: (_, state) => VolunteerApplyScreen(
           roleId: state.pathParameters['roleId'] ?? '',
+          eventId: state.uri.queryParameters['eventId'] ?? '',
         ),
       ),
+      GoRoute(path: Routes.account, builder: (_, __) => const AccountScreen()),
       GoRoute(path: Routes.institution, builder: (_, __) => const InstitutionScreen()),
       GoRoute(path: Routes.following, builder: (_, __) => const FollowingScreen()),
       GoRoute(
