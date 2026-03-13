@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sansaar_mobile/core/mode/app_mode_provider.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/features/registration/presentation/providers/registration_provider.dart';
-import 'package:sansaar_mobile/features/auth/data/auth_repository.dart';
-import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/app_text_field.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
-import 'package:sansaar_mobile/shared/widgets/primary_button.dart';
+import 'package:intl/intl.dart';
+import 'package:mobile/core/mode/app_mode_provider.dart';
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/features/notifications/presentation/providers/notifications_provider.dart';
+import 'package:mobile/features/registration/presentation/providers/registration_provider.dart';
+import 'package:mobile/features/saved/presentation/providers/saved_events_provider.dart';
+import 'package:mobile/features/auth/data/auth_repository.dart';
+import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/app_text_field.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
+import 'package:mobile/shared/widgets/primary_button.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -27,6 +30,8 @@ class ProfileScreen extends ConsumerWidget {
         data: (user) {
           if (user == null) return const SizedBox.shrink();
           final initials = '${user.firstName.isNotEmpty ? user.firstName[0] : ''}${user.lastName.isNotEmpty ? user.lastName[0] : ''}'.toUpperCase();
+          final joinDate = DateTime.tryParse(user.dateJoined);
+          final memberSince = joinDate != null ? DateFormat("MMM ''yy").format(joinDate).toUpperCase() : '';
 
           return ListView(
             padding: EdgeInsets.zero,
@@ -73,11 +78,11 @@ class ProfileScreen extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(color: Colors.white.withAlpha(40)),
                                 ),
-                                child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                                  Icon(Icons.circle, size: 6, color: AppColors.gold),
-                                  SizedBox(width: 5),
-                                  Text('ATTENDEE - MEMBER SINCE 25',
-                                      style: TextStyle(fontFamily: 'monospace', fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Colors.white)),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  const Icon(Icons.circle, size: 6, color: AppColors.gold),
+                                  const SizedBox(width: 5),
+                                  Text('ATTENDEE - MEMBER SINCE $memberSince',
+                                      style: const TextStyle(fontFamily: 'monospace', fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Colors.white)),
                                 ]),
                               ),
                             ],
@@ -85,7 +90,7 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                         IconButton(
                           icon: const Icon(Icons.settings_outlined, color: Colors.white54, size: 22),
-                          onPressed: () {},
+                          onPressed: () => context.push(Routes.account),
                         ),
                       ],
                     ),
@@ -109,7 +114,7 @@ class ProfileScreen extends ConsumerWidget {
                               const _StatDivider(),
                               _StatCell(value: '$upcoming', label: 'UPCOMING'),
                               const _StatDivider(),
-                              const _StatCell(value: '0', label: 'FOLLOWING'),
+                              _StatCell(value: '${cref.watch(savedEventsProvider).valueOrNull?.length ?? 0}', label: 'FOLLOWING'),
                             ],
                           ),
                         );
@@ -127,38 +132,51 @@ class ProfileScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _MenuSection(items: [
-                      _MenuRow(icon: Icons.person_outline, label: 'Edit profile', onTap: () {}),
-                      _MenuRow(icon: Icons.notifications_outlined, label: 'Notifications', badge: '3', onTap: () => context.push(Routes.notifications)),
-                      _MenuRow(icon: Icons.confirmation_number_outlined, label: 'My tickets', badge: '3', onTap: () => context.go(Routes.tickets)),
-                    ]),
-                    const SizedBox(height: 14),
-                    _MenuSection(items: [
-                      _MenuRow(
-                        icon: Icons.volunteer_activism_outlined,
-                        label: 'Become a volunteer',
-                        badgeWidget: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(color: AppColors.coral, borderRadius: BorderRadius.circular(4)),
-                          child: const Text('New', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white)),
-                        ),
-                        onTap: () => context.push(Routes.volunteerApply),
-                      ),
-                      _MenuRow(icon: Icons.favorite_border, label: 'Following', badge: '4', onTap: () => context.push(Routes.following)),
-                      _MenuRow(icon: Icons.bookmark_outline, label: 'Saved', badge: '12', onTap: () => context.go(Routes.saved)),
-                    ]),
-                    const SizedBox(height: 14),
-                    _MenuSection(items: [
-                      _MenuRow(
-                        icon: Icons.shield_outlined,
-                        label: 'Security & 2FA',
-                        trailingText: user.mfaEnabled ? 'ON' : null,
-                        trailingColor: AppColors.success,
-                        onTap: () => _showChangePasswordSheet(context, ref),
-                      ),
-                      _MenuRow(icon: Icons.credit_card_outlined, label: 'Payment methods', badge: '2', onTap: () {}),
-                      _MenuRow(icon: Icons.language_outlined, label: 'English (UK)', onTap: () {}),
-                    ]),
+                    Consumer(
+                      builder: (ctx, cref, _) {
+                        final unread = cref.watch(unreadCountProvider).valueOrNull ?? 0;
+                        final regs = cref.watch(myRegistrationsProvider).valueOrNull ?? [];
+                        final ticketCount = regs.where((r) => r.status == 'confirmed' || r.status == 'pending').length;
+                        final savedCount = cref.watch(savedEventsProvider).valueOrNull?.length ?? 0;
+                        return Column(
+                          children: [
+                            _MenuSection(items: [
+                              _MenuRow(icon: Icons.person_outline, label: 'Edit profile', onTap: () => _showEditProfileSheet(context, ref)),
+                              _MenuRow(icon: Icons.notifications_outlined, label: 'Notifications', badge: unread > 0 ? '$unread' : null, onTap: () => context.push(Routes.notifications)),
+                              _MenuRow(icon: Icons.confirmation_number_outlined, label: 'My tickets', badge: ticketCount > 0 ? '$ticketCount' : null, onTap: () => context.go(Routes.tickets)),
+                            ]),
+                            const SizedBox(height: 14),
+                            _MenuSection(items: [
+                              _MenuRow(
+                                icon: Icons.volunteer_activism_outlined,
+                                label: 'Become a volunteer',
+                                badgeWidget: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(color: AppColors.coral, borderRadius: BorderRadius.circular(4)),
+                                  child: const Text('New', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                                ),
+                                onTap: () => context.push(Routes.volunteerApply),
+                              ),
+                              _MenuRow(icon: Icons.favorite_border, label: 'Following', onTap: () => context.push(Routes.following)),
+                              _MenuRow(icon: Icons.bookmark_outline, label: 'Saved', badge: savedCount > 0 ? '$savedCount' : null, onTap: () => context.go(Routes.saved)),
+                            ]),
+                            const SizedBox(height: 14),
+                            _MenuSection(items: [
+                              _MenuRow(
+                                icon: Icons.shield_outlined,
+                                label: 'Security & 2FA',
+                                trailingText: user.mfaEnabled ? 'ON' : null,
+                                trailingColor: AppColors.success,
+                                onTap: () => context.push(Routes.account),
+                              ),
+                              _MenuRow(icon: Icons.lock_outline, label: 'Change password', onTap: () => _showChangePasswordSheet(context, ref)),
+                              _MenuRow(icon: Icons.credit_card_outlined, label: 'Payment methods', onTap: () => _showInfoToast(context, 'Payment methods coming soon')),
+                              _MenuRow(icon: Icons.language_outlined, label: 'English (UK)', onTap: () => _showInfoToast(context, 'Language settings coming soon')),
+                            ]),
+                          ],
+                        );
+                      },
+                    ),
                     const SizedBox(height: 14),
                     // mode toggle
                     _ModeToggleCard(ref: ref),
@@ -194,6 +212,41 @@ class ProfileScreen extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       builder: (_) => _ChangePasswordSheet(parentRef: ref),
     );
+  }
+
+  /// Shows the edit-profile bottom sheet pre-filled with current user data.
+  void _showEditProfileSheet(BuildContext context, WidgetRef ref) {
+    final user = ref.read(authProvider).valueOrNull;
+    if (user == null) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _EditProfileSheet(
+        parentRef: ref,
+        initialFirstName: user.firstName,
+        initialLastName: user.lastName,
+      ),
+    );
+  }
+
+  /// Shows a neutral info snackbar (not an error, not a success).
+  void _showInfoToast(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            message,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, fontFamily: "Manrope"),
+          ),
+          backgroundColor: AppColors.surface,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          duration: const Duration(seconds: 3),
+        ),
+      );
   }
 }
 
@@ -307,13 +360,13 @@ class _ModeToggleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mode = ref.watch(appModeProvider);
+    final mode = ref.watch(appModeProvider).valueOrNull ?? AppMode.attendee;
     final isVol = mode == AppMode.volunteer;
 
     return GestureDetector(
       onTap: () {
         final next = isVol ? AppMode.attendee : AppMode.volunteer;
-        ref.read(appModeProvider.notifier).state = next;
+        ref.read(appModeProvider.notifier).setMode(next);
         context.go(next == AppMode.volunteer ? Routes.volunteerHome : Routes.home);
       },
       child: Container(
@@ -415,6 +468,103 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
               const SizedBox(height: 20),
               PrimaryButton(label: 'Update password', onPressed: _submit, loading: _loading),
             ]),
+    );
+  }
+}
+
+// Edit profile bottom sheet
+
+class _EditProfileSheet extends ConsumerStatefulWidget {
+  const _EditProfileSheet({
+    required this.parentRef,
+    required this.initialFirstName,
+    required this.initialLastName,
+  });
+
+  final WidgetRef parentRef;
+  final String initialFirstName;
+  final String initialLastName;
+
+  @override
+  ConsumerState<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
+  late final TextEditingController _firstName;
+  late final TextEditingController _lastName;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _firstName = TextEditingController(text: widget.initialFirstName);
+    _lastName = TextEditingController(text: widget.initialLastName);
+  }
+
+  @override
+  void dispose() {
+    _firstName.dispose();
+    _lastName.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      await ref.read(authRepositoryProvider).updateProfile(
+        firstName: _firstName.text.trim(),
+        lastName: _lastName.text.trim(),
+      );
+      // refresh the auth state so the profile header rebuilds with new name
+      await widget.parentRef.read(authProvider.notifier).refreshProfile();
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      padding: EdgeInsets.only(
+        left: 24,
+        right: 24,
+        top: 24,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 32,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Display('Edit profile', size: 22),
+          const SizedBox(height: 20),
+          AppTextField(
+            controller: _firstName,
+            label: 'First name',
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 12),
+          AppTextField(
+            controller: _lastName,
+            label: 'Last name',
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _submit(),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(_error!, style: const TextStyle(color: AppColors.coral, fontSize: 13)),
+          ],
+          const SizedBox(height: 20),
+          PrimaryButton(label: 'Save changes', onPressed: _submit, loading: _loading),
+        ],
+      ),
     );
   }
 }
