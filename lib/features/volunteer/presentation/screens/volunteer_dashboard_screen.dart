@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/features/volunteer/domain/models/volunteer_shift.dart';
-import 'package:sansaar_mobile/features/volunteer/presentation/providers/volunteer_provider.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
-import 'package:sansaar_mobile/shared/widgets/primary_button.dart';
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/features/volunteer/domain/models/volunteer_shift.dart';
+import 'package:mobile/features/volunteer/presentation/providers/volunteer_provider.dart';
+import 'package:mobile/features/volunteer/presentation/screens/day_of_brief_screen.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
+import 'package:mobile/shared/widgets/primary_button.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class VolunteerDashboardScreen extends ConsumerStatefulWidget {
   const VolunteerDashboardScreen({super.key, required this.shift});
@@ -27,6 +29,14 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
     'Scanner tested': false,
     'Coordinator confirmed': false,
   };
+
+  /// Launch a phone call to the coordinator's number.
+  Future<void> _callCoordinator(String phone) async {
+    final uri = Uri.parse('tel:$phone');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +106,7 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
                     ],
                   ),
                   const SizedBox(height: 20),
-                  const MonoLabel('● YOUR SHIFT', size: 10, color: AppColors.gold, tracking: 1.2),
+                  const MonoLabel('SHIFT', size: 10, color: AppColors.gold, tracking: 1.2),
                   const SizedBox(height: 8),
                   Text(
                     shift.role,
@@ -115,7 +125,7 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
                     runSpacing: 8,
                     children: [
                       _InfoPill(icon: Icons.event_outlined, label: dateStr),
-                      _InfoPill(icon: Icons.schedule_outlined, label: '$startT – $endT'),
+                      _InfoPill(icon: Icons.schedule_outlined, label: '$startT to $endT'),
                       _InfoPill(icon: Icons.place_outlined, label: shift.location),
                     ],
                   ),
@@ -128,18 +138,31 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
             padding: const EdgeInsets.all(16),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-                // Live check-in stats
+                // live check-in stats
                 const SizedBox(height: 4),
                 Eyebrow('LIVE CHECK-IN', color: AppColors.coral),
                 const SizedBox(height: 12),
                 statsAsync.when(
                   loading: () => const SizedBox(height: 80, child: LoadingWidget()),
-                  error: (_, __) => const SizedBox.shrink(),
+                  error: (_, __) => Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.borderColor),
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'Check-in stats unavailable',
+                        style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                      ),
+                    ),
+                  ),
                   data: (stats) => _StatsCard(stats: stats),
                 ),
                 const SizedBox(height: 22),
 
-                // Coordinator contact
+                // coordinator contact
                 Eyebrow('COORDINATOR', color: AppColors.textMuted, dot: false),
                 const SizedBox(height: 10),
                 Container(
@@ -180,21 +203,43 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
                           ],
                         ),
                       ),
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: AppColors.mint,
-                          borderRadius: BorderRadius.circular(10),
+                      // tapping this button dials the coordinator
+                      GestureDetector(
+                        onTap: () => _callCoordinator(shift.coordinatorPhone),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.mint,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.phone_outlined, size: 18, color: Color(0xFF166534)),
                         ),
-                        child: const Icon(Icons.phone_outlined, size: 18, color: Color(0xFF166534)),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 22),
 
-                // Day-of checklist
+                // day-of brief button
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => DayOfBriefScreen(shift: shift),
+                    ),
+                  ),
+                  icon: const Icon(Icons.assignment_outlined, size: 16),
+                  label: const Text('Day-of brief'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.navy,
+                    side: const BorderSide(color: AppColors.borderColor),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // day-of checklist
                 Eyebrow('DAY-OF CHECKLIST', color: AppColors.textMuted, dot: false),
                 const SizedBox(height: 10),
                 Container(
@@ -260,7 +305,7 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
                 ),
                 const SizedBox(height: 22),
 
-                // Scan CTA
+                // scan CTA
                 PrimaryButton(
                   label: 'Open QR Scanner',
                   icon: const Icon(Icons.qr_code_scanner, size: 18, color: Colors.white),

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:sansaar_mobile/features/registration/data/registration_repository.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
+import 'package:mobile/features/registration/data/registration_repository.dart';
+import 'package:mobile/features/scanner/presentation/screens/manual_code_screen.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
 
 /// QR code scanner for volunteer check-in at event entrances.
 class ScannerScreen extends ConsumerStatefulWidget {
@@ -150,7 +151,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           CustomPaint(painter: _ScanOverlayPainter(), size: Size.infinite),
           // label
           Positioned(
-            bottom: 48,
+            bottom: 80,
             left: 0,
             right: 0,
             child: Center(
@@ -160,6 +161,29 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                   color: Colors.white.withAlpha(200),
                   fontSize: 14,
                   fontFamily: 'Manrope',
+                ),
+              ),
+            ),
+          ),
+          // fallback: enter the 8-character code manually
+          Positioned(
+            bottom: 36,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ManualCodeScreen()),
+                ),
+                child: Text(
+                  'Enter code manually',
+                  style: TextStyle(
+                    color: Colors.white.withAlpha(180),
+                    fontSize: 13,
+                    fontFamily: 'Manrope',
+                    decoration: TextDecoration.underline,
+                    decorationColor: Colors.white.withAlpha(180),
+                  ),
                 ),
               ),
             ),

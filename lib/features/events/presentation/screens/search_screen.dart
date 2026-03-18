@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/features/events/presentation/providers/events_provider.dart';
-import 'package:sansaar_mobile/features/events/presentation/widgets/event_card.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/app_error_widget.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/features/events/data/search_history_service.dart';
+import 'package:mobile/features/events/presentation/providers/events_provider.dart';
+import 'package:mobile/features/events/presentation/widgets/event_card.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/app_error_widget.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -19,18 +20,23 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
-  String _query = '';
+  String _query = "";
   bool _freeOnly = false;
+  bool _onlineOnly = false;
   bool _hasSearched = false;
+  List<String> _recent = [];
 
-  static const _recent = [
-    'quantum computing',
-    'sustainability events',
-    'design workshops',
-    'climate ethics gala',
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadRecent();
+  }
 
-  static const _trending = ['Photography', 'Patron', 'Free events', 'This weekend'];
+  Future<void> _loadRecent() async {
+    final history = ref.read(searchHistoryProvider);
+    final items = await history.getRecent();
+    if (mounted) setState(() => _recent = items);
+  }
 
   @override
   void dispose() {
@@ -41,11 +47,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   void _search(String v) {
     setState(() { _query = v; _hasSearched = v.isNotEmpty; });
+    if (v.isNotEmpty) {
+      ref.read(searchHistoryProvider).addQuery(v).then((_) => _loadRecent());
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final params = (search: _query.isEmpty ? null : _query, isFree: _freeOnly ? true : null);
+    final params = (
+      search: _query.isEmpty ? null : _query,
+      isFree: _freeOnly ? true : null,
+      isOnline: _onlineOnly ? true : null,
+      organiserId: null,
+    );
     final eventsAsync = _hasSearched ? ref.watch(publicEventsProvider(params)) : null;
 
     return Scaffold(
@@ -109,13 +123,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
             Expanded(
               child: _hasSearched
-                  ? _SearchResults(eventsAsync: eventsAsync!, query: _query, freeOnly: _freeOnly,
-                      onFreeToggle: () => setState(() => _freeOnly = !_freeOnly))
+                  ? _SearchResults(
+                      eventsAsync: eventsAsync!,
+                      query: _query,
+                      freeOnly: _freeOnly,
+                      onlineOnly: _onlineOnly,
+                      onFreeToggle: () => setState(() => _freeOnly = !_freeOnly),
+                      onOnlineToggle: () => setState(() => _onlineOnly = !_onlineOnly),
+                    )
                   : _SearchIdle(
                       recent: _recent,
-                      trending: _trending,
                       onTap: (q) { _ctrl.text = q; _search(q); },
                     ),
+
             ),
           ],
         ),
@@ -124,12 +144,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 }
 
-// ── Idle state: recent + trending ─────────────────────────────────────────────
+// idle state: recent + trending
 
 class _SearchIdle extends StatelessWidget {
-  const _SearchIdle({required this.recent, required this.trending, required this.onTap});
+  const _SearchIdle({required this.recent, required this.onTap});
   final List<String> recent;
-  final List<String> trending;
   final void Function(String) onTap;
 
   @override
@@ -137,55 +156,70 @@ class _SearchIdle extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 22, 22, 100),
       children: [
-        const Eyebrow('TRENDING NOW', color: AppColors.gold),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8, runSpacing: 8,
-          children: trending.map((t) => GestureDetector(
-            onTap: () => onTap(t),
+        if (recent.isNotEmpty) ...[
+          const Eyebrow('RECENT SEARCHES', color: AppColors.textMuted, dot: false),
+          const SizedBox(height: 8),
+          ...recent.asMap().entries.map((e) => GestureDetector(
+            onTap: () => onTap(e.value),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: AppColors.peach, borderRadius: BorderRadius.circular(999)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Text('↗ ', style: TextStyle(fontSize: 12, color: AppColors.deep, fontWeight: FontWeight.w700)),
-                Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.deep)),
-              ]),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              decoration: BoxDecoration(
+                border: e.key < recent.length - 1 ? const Border(bottom: BorderSide(color: AppColors.borderColor)) : null,
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.history, size: 18, color: AppColors.textMuted),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(e.value, style: const TextStyle(fontSize: 14, color: AppColors.textPrimary))),
+                  const Icon(Icons.north_west, size: 16, color: AppColors.textMuted),
+                ],
+              ),
             ),
-          )).toList(),
-        ),
-        const SizedBox(height: 24),
-        const Eyebrow('RECENT', color: AppColors.textMuted, dot: false),
-        const SizedBox(height: 8),
-        ...recent.asMap().entries.map((e) => GestureDetector(
-          onTap: () => onTap(e.value),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            decoration: BoxDecoration(
-              border: e.key < recent.length - 1 ? const Border(bottom: BorderSide(color: AppColors.borderColor)) : null,
-            ),
-            child: Row(
+          )),
+          const SizedBox(height: 24),
+        ],
+        // suggestion when no recent searches
+        if (recent.isEmpty) ...[
+          const SizedBox(height: 40),
+          Center(
+            child: Column(
               children: [
-                const Icon(Icons.history, size: 18, color: AppColors.textMuted),
-                const SizedBox(width: 12),
-                Expanded(child: Text(e.value, style: const TextStyle(fontSize: 14, color: AppColors.textPrimary))),
-                const Icon(Icons.north_west, size: 16, color: AppColors.textMuted),
+                Container(
+                  width: 64, height: 64,
+                  decoration: BoxDecoration(color: AppColors.low, borderRadius: BorderRadius.circular(16)),
+                  child: const Icon(Icons.search, size: 28, color: AppColors.textMuted),
+                ),
+                const SizedBox(height: 16),
+                const Text('Search for events', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                const SizedBox(height: 6),
+                const Text('Try keywords like "summit", "workshop", or "free"',
+                    style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontStyle: FontStyle.italic)),
               ],
             ),
           ),
-        )),
+        ],
       ],
     );
   }
 }
 
-// ── Active search results ──────────────────────────────────────────────────────
+// active search results
 
 class _SearchResults extends ConsumerWidget {
-  const _SearchResults({required this.eventsAsync, required this.query, required this.freeOnly, required this.onFreeToggle});
+  const _SearchResults({
+    required this.eventsAsync,
+    required this.query,
+    required this.freeOnly,
+    required this.onlineOnly,
+    required this.onFreeToggle,
+    required this.onOnlineToggle,
+  });
   final dynamic eventsAsync;
   final String query;
   final bool freeOnly;
+  final bool onlineOnly;
   final VoidCallback onFreeToggle;
+  final VoidCallback onOnlineToggle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -206,8 +240,9 @@ class _SearchResults extends ConsumerWidget {
               children: [
                 const MonoLabel('● NLP UNDERSTOOD', size: 9.5, color: AppColors.gold, tracking: 1.4),
                 const SizedBox(height: 8),
-                _NlpRow(label: 'query', value: '"$query"'),
-                if (freeOnly) _NlpRow(label: 'price', value: 'Free'),
+                _NlpRow(label: "query", value: '"$query"'),
+                if (freeOnly) _NlpRow(label: "price", value: "Free"),
+                if (onlineOnly) _NlpRow(label: "format", value: "Online only"),
               ],
             ),
           ),
@@ -222,9 +257,9 @@ class _SearchResults extends ConsumerWidget {
               children: [
                 _FilterPill(label: query, active: true, onRemove: () {}),
                 const SizedBox(width: 6),
-                _FilterPill(label: 'Free', active: freeOnly, onTap: onFreeToggle),
+                _FilterPill(label: "Free", active: freeOnly, onTap: onFreeToggle),
                 const SizedBox(width: 6),
-                _FilterPill(label: 'Online', active: false, onTap: () {}),
+                _FilterPill(label: "Online", active: onlineOnly, onTap: onOnlineToggle),
               ],
             ),
           ),
@@ -234,7 +269,7 @@ class _SearchResults extends ConsumerWidget {
         Expanded(
           child: eventsAsync.when(
             loading: () => const LoadingWidget(),
-            error: (e, _) => AppErrorWidget(message: e.toString().replaceFirst('Exception: ', '')),
+            error: (e, _) => AppErrorWidget(error: e),
             data: (events) {
               if (events.isEmpty) return Center(
                 child: SerifItalic('No results for "$query".', size: 15, color: AppColors.textMuted),
