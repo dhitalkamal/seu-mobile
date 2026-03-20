@@ -59,6 +59,11 @@ class Routes {
       '/volunteer/apply/$roleId?eventId=$eventId';
   static const account = '/account';
   static const institution = '/institutions';
+
+  /// Build a URL for the institution screen with organiser name and ID.
+  static String institutionRoute({required String name, required String organiserId}) =>
+      '/institutions?name=${Uri.encodeComponent(name)}&organiserId=${Uri.encodeComponent(organiserId)}';
+
   static const following = '/following';
   static String cart(String eventId, String eventTitle) =>
       '/checkout/cart?eventId=$eventId&title=$eventTitle';
@@ -69,7 +74,8 @@ class Routes {
   static String eventDetail(String id) => '/events/$id';
   static String liveEvent(String title, {String? eventId}) =>
       '/events/live?title=$title${eventId != null ? '&eventId=$eventId' : ''}';
-  static String rateEvent(String title) => '/events/rate?title=$title';
+  static String rateEvent(String title, {String? eventId}) =>
+      "/events/rate?title=${Uri.encodeComponent(title)}${eventId != null ? "&eventId=$eventId" : ""}";
 }
 
 // ---------------------------------------------------------------------------
@@ -97,7 +103,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: notifier,
     redirect: (context, state) {
       final authState = ref.read(authProvider);
-      final mode = ref.read(appModeProvider);
+      final mode = ref.read(appModeProvider).valueOrNull ?? AppMode.attendee;
 
       // While auth is loading (cold start token check), don't redirect -
       // the current route stays, and the splash/loading widget handles UI.
@@ -147,7 +153,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/events/rate',
         builder: (_, state) => RateEventScreen(
-          eventTitle: state.uri.queryParameters['title'] ?? 'Event',
+          eventTitle: state.uri.queryParameters["title"] ?? "Event",
+          eventId: state.uri.queryParameters["eventId"],
         ),
       ),
       // ! /events/:id/register must come before /events/:id to avoid capture
@@ -174,7 +181,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: Routes.account, builder: (_, __) => const AccountScreen()),
-      GoRoute(path: Routes.institution, builder: (_, __) => const InstitutionScreen()),
+      GoRoute(
+        path: Routes.institution,
+        builder: (_, state) => InstitutionScreen(
+          name: state.uri.queryParameters['name'],
+          organiserId: state.uri.queryParameters['organiserId'],
+        ),
+      ),
       GoRoute(path: Routes.following, builder: (_, __) => const FollowingScreen()),
       GoRoute(
         path: '/checkout/cart',

@@ -3,9 +3,9 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sansaar_mobile/core/mode/app_mode_provider.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
+import 'package:mobile/core/mode/app_mode_provider.dart';
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
 
 /// Scaffold that switches tab bar layout based on the current AppMode.
 class MainShell extends ConsumerWidget {
@@ -15,7 +15,7 @@ class MainShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(appModeProvider);
+    final mode = ref.watch(appModeProvider).valueOrNull ?? AppMode.attendee;
     return Scaffold(
       body: child,
       bottomNavigationBar: mode == AppMode.volunteer
@@ -25,7 +25,7 @@ class MainShell extends ConsumerWidget {
   }
 }
 
-// ── Attendee: 5 tabs ──────────────────────────────────────────────────────────
+// Attendee: 5 tabs
 
 class _AttendeeTabBar extends StatelessWidget {
   const _AttendeeTabBar({required this.context});
@@ -71,7 +71,7 @@ class _AttendeeTabBar extends StatelessWidget {
   }
 }
 
-// ── Volunteer: 4 tabs with elevated Scan ──────────────────────────────────────
+// Volunteer: 4 tabs with elevated Scan
 
 class _VolunteerTabBar extends StatelessWidget {
   const _VolunteerTabBar({required this.context});
@@ -111,7 +111,7 @@ class _VolunteerTabBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _TabTile(icon: idx == 0 ? Icons.event_available : Icons.event_available_outlined, label: 'Shifts', active: idx == 0, onTap: () => ctx.go(Routes.volunteerHome)),
-              // Elevated scan button — Transform.translate used instead of negative margin
+              // Elevated scan button - Transform.translate used instead of negative margin
               GestureDetector(
                 onTap: () => ctx.push(Routes.scanner),
                 child: Transform.translate(
@@ -155,7 +155,7 @@ class _VolunteerTabBar extends StatelessWidget {
   }
 }
 
-// ── Shared glass bar container ─────────────────────────────────────────────────
+// Shared glass bar container
 
 class _GlassBar extends StatelessWidget {
   const _GlassBar({required this.children});

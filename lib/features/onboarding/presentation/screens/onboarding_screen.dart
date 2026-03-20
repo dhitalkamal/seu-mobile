@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sansaar_mobile/core/mode/app_mode_provider.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/primary_button.dart';
+import 'package:mobile/core/mode/app_mode_provider.dart';
+import 'package:mobile/core/push/fcm_service.dart';
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/primary_button.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// 4-step onboarding: Welcome → Role pick → Interests → Notification permission.
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -33,6 +35,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   };
 
   void _next() {
+    if (_step == 2) {
+      // fire-and-forget: persist interests before advancing; no need to block UI
+      _saveInterests();
+    }
     if (_step < 3) {
       setState(() => _step++);
     } else {
@@ -40,8 +46,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
+  /// Saves selected interest keys to SharedPreferences for later event filtering.
+  Future<void> _saveInterests() async {
+    final selected = _interests.entries
+        .where((e) => e.value)
+        .map((e) => e.key)
+        .toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList("onboarding_interests", selected);
+  }
+
   void _finish() {
-    ref.read(appModeProvider.notifier).state = _role;
+    ref.read(appModeProvider.notifier).setMode(_role);
     context.go(_role == AppMode.volunteer ? Routes.volunteerHome : Routes.home);
   }
 
@@ -84,7 +100,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-// ── Step 0: Welcome carousel ──────────────────────────────────────────────────
+// Step 0: Welcome carousel
 
 class _WelcomePage extends StatelessWidget {
   const _WelcomePage({super.key, required this.onNext, required this.onSkip});
@@ -158,7 +174,7 @@ class _WelcomePage extends StatelessWidget {
   }
 }
 
-// ── Step 1: Role pick ─────────────────────────────────────────────────────────
+// Step 1: Role pick
 
 class _RolePickPage extends StatelessWidget {
   const _RolePickPage({super.key, required this.selected, required this.onSelect, required this.onNext});
@@ -302,7 +318,7 @@ class _RoleCard extends StatelessWidget {
   }
 }
 
-// ── Step 2: Interests ─────────────────────────────────────────────────────────
+// Step 2: Interests
 
 class _InterestsPage extends StatelessWidget {
   const _InterestsPage({super.key, required this.interests, required this.onToggle, required this.onNext});
@@ -391,7 +407,7 @@ class _InterestsPage extends StatelessWidget {
   }
 }
 
-// ── Step 3: Notification permission ──────────────────────────────────────────
+// Step 3: Notification permission
 
 class _NotifPermPage extends StatelessWidget {
   const _NotifPermPage({super.key, required this.onAllow, required this.onSkip});
@@ -486,7 +502,13 @@ class _NotifPermPage extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          PrimaryButton(label: 'Allow notifications', onPressed: onAllow),
+          PrimaryButton(
+            label: 'Allow notifications',
+            onPressed: () async {
+              await FcmService.instance.requestPermission();
+              onAllow();
+            },
+          ),
           const SizedBox(height: 14),
           Center(
             child: GestureDetector(
