@@ -1,17 +1,22 @@
-import 'dart:async';
-import 'dart:ui';
+import "dart:async";
+import "dart:ui";
 
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
-import 'package:mobile/features/registration/presentation/providers/registration_provider.dart';
-import 'package:mobile/features/tickets/domain/models/ticket.dart';
-import 'package:mobile/features/tickets/presentation/providers/tickets_provider.dart';
-import 'package:mobile/shared/theme/app_colors.dart';
-import 'package:mobile/shared/widgets/app_error_widget.dart';
-import 'package:mobile/shared/widgets/eyebrow.dart';
-import 'package:mobile/shared/widgets/loading_widget.dart';
+import "package:flutter/material.dart";
+import "package:flutter/services.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:qr_flutter/qr_flutter.dart";
+import "package:url_launcher/url_launcher.dart";
+import "package:mobile/core/error/api_exception.dart";
+import "package:mobile/features/auth/presentation/providers/auth_provider.dart";
+import "package:mobile/features/registration/data/registration_repository.dart";
+import "package:mobile/features/registration/domain/models/wallet_pass.dart";
+import "package:mobile/features/registration/presentation/providers/registration_provider.dart";
+import "package:mobile/features/tickets/domain/models/ticket.dart";
+import "package:mobile/features/tickets/presentation/providers/tickets_provider.dart";
+import "package:mobile/shared/theme/app_colors.dart";
+import "package:mobile/shared/widgets/app_error_widget.dart";
+import "package:mobile/shared/widgets/eyebrow.dart";
+import "package:mobile/shared/widgets/loading_widget.dart";
 
 class TicketsScreen extends ConsumerStatefulWidget {
   const TicketsScreen({super.key});
@@ -22,6 +27,9 @@ class TicketsScreen extends ConsumerStatefulWidget {
 
 class _TicketsScreenState extends ConsumerState<TicketsScreen> {
   Timer? _retryTimer;
+
+  /// 0 = upcoming, 1 = past, 2 = waitlist
+  int _selectedTab = 0;
 
   @override
   void initState() {
@@ -40,6 +48,41 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
     super.dispose();
   }
 
+  /// upcoming: registered status with a future date, or confirmed/pending
+  List<Ticket> _upcoming(List<Ticket> tickets) {
+    final now = DateTime.now();
+    return tickets.where((t) {
+      final isUpcomingStatus = t.status == "confirmed" ||
+          t.status == "pending" ||
+          t.status == "registered";
+      // if we have a parsed event date, require it to be in the future
+      try {
+        final date = DateTime.parse(t.eventDate);
+        return isUpcomingStatus && date.isAfter(now);
+      } catch (_) {
+        return isUpcomingStatus;
+      }
+    }).toList();
+  }
+
+  /// past: date is in the past, or checked_in status
+  List<Ticket> _past(List<Ticket> tickets) {
+    final now = DateTime.now();
+    return tickets.where((t) {
+      if (t.status == "checked_in" || t.status == "cancelled") return true;
+      try {
+        final date = DateTime.parse(t.eventDate);
+        return date.isBefore(now);
+      } catch (_) {
+        return false;
+      }
+    }).toList();
+  }
+
+  /// waitlist: status is waitlisted
+  List<Ticket> _waitlisted(List<Ticket> tickets) =>
+      tickets.where((t) => t.status == "waitlisted").toList();
+
   @override
   Widget build(BuildContext context) {
     final isOffline = ref.watch(isOfflineModeProvider);
@@ -56,11 +99,17 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
             onRetry: () => ref.invalidate(ticketsProvider),
           ),
           data: (tickets) {
-            final upcoming = tickets
-                .where((t) => t.status == 'confirmed' || t.status == 'pending')
-                .toList();
-            final past = tickets.where((t) => t.status == 'cancelled').toList();
-            final waitlisted = tickets.where((t) => t.status == 'waitlisted').toList();
+            final upcoming = _upcoming(tickets);
+            final past = _past(tickets);
+            final waitlisted = _waitlisted(tickets);
+
+            // pick the active list based on selected tab
+            final List<Ticket> shown = switch (_selectedTab) {
+              0 => upcoming,
+              1 => past,
+              2 => waitlisted,
+              _ => upcoming,
+            };
 
             return CustomScrollView(
               slivers: [
@@ -69,7 +118,10 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                   SliverToBoxAdapter(
                     child: Container(
                       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFF92400E),
                         borderRadius: BorderRadius.circular(10),
@@ -79,8 +131,12 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                           Icon(Icons.wifi_off, size: 16, color: Colors.white),
                           SizedBox(width: 8),
                           Text(
-                            'Offline mode - showing cached tickets',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+                            "Offline mode - showing cached tickets",
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
                           ),
                         ],
                       ),
@@ -93,8 +149,12 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        const Expanded(child: Display('My tickets', size: 28)),
-                        MonoLabel('${upcoming.length} UPCOMING', color: AppColors.textMuted, size: 11),
+                        const Expanded(child: Display("My tickets", size: 28)),
+                        MonoLabel(
+                          "${upcoming.length} UPCOMING",
+                          color: AppColors.textMuted,
+                          size: 11,
+                        ),
                       ],
                     ),
                   ),
@@ -102,8 +162,14 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(22, 4, 22, 0),
-                    child: Text('Tap any ticket to show the QR full screen.',
-                        style: TextStyle(fontSize: 13.5, color: AppColors.textMuted, fontStyle: FontStyle.italic)),
+                    child: Text(
+                      "Tap any ticket to show the QR full screen.",
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: AppColors.textMuted,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -111,23 +177,44 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                     padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
                     child: Container(
                       padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(color: AppColors.low, borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(
+                        color: AppColors.low,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: Row(
                         children: [
-                          _TabChip(label: 'Upcoming - ${upcoming.length}', active: true),
-                          _TabChip(label: 'Past - ${past.length}'),
-                          _TabChip(label: 'Waitlist - ${waitlisted.length}'),
+                          _TabChip(
+                            label: "Upcoming - ${upcoming.length}",
+                            active: _selectedTab == 0,
+                            onTap: () => setState(() => _selectedTab = 0),
+                          ),
+                          _TabChip(
+                            label: "Past - ${past.length}",
+                            active: _selectedTab == 1,
+                            onTap: () => setState(() => _selectedTab = 1),
+                          ),
+                          _TabChip(
+                            label: "Waitlist - ${waitlisted.length}",
+                            active: _selectedTab == 2,
+                            onTap: () => setState(() => _selectedTab = 2),
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
-                if (upcoming.isEmpty)
+                if (shown.isEmpty)
                   const SliverFillRemaining(
                     child: Center(
-                      child: Text('No tickets yet.\nRegister for an event to see it here.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 14, color: AppColors.textMuted, height: 1.6)),
+                      child: Text(
+                        "No tickets here.\nRegister for an event to see it here.",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textMuted,
+                          height: 1.6,
+                        ),
+                      ),
                     ),
                   )
                 else
@@ -137,9 +224,12 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                       delegate: SliverChildBuilderDelegate(
                         (context, i) => Padding(
                           padding: const EdgeInsets.only(bottom: 14),
-                          child: _TicketCard(ticket: upcoming[i], featured: i == 0),
+                          child: _TicketCard(
+                            ticket: shown[i],
+                            featured: i == 0 && _selectedTab == 0,
+                          ),
                         ),
-                        childCount: upcoming.length,
+                        childCount: shown.length,
                       ),
                     ),
                   ),
@@ -153,23 +243,41 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
 }
 
 class _TabChip extends StatelessWidget {
-  const _TabChip({required this.label, this.active = false});
+  const _TabChip({required this.label, required this.active, this.onTap});
   final String label;
   final bool active;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(
-          color: active ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-          boxShadow: active ? [BoxShadow(color: Colors.black.withAlpha(20), blurRadius: 3, offset: const Offset(0, 1))] : null,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: active ? AppColors.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(20),
+                      blurRadius: 3,
+                      offset: const Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+              color: active ? AppColors.textPrimary : AppColors.textMuted,
+            ),
+          ),
         ),
-        child: Text(label, textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-                color: active ? AppColors.textPrimary : AppColors.textMuted)),
       ),
     );
   }
@@ -189,7 +297,15 @@ class _TicketCard extends ConsumerWidget {
           color: featured ? AppColors.deep : AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           border: featured ? null : Border.all(color: AppColors.borderColor),
-          boxShadow: featured ? [BoxShadow(color: AppColors.deep.withAlpha(46), blurRadius: 36, offset: const Offset(0, 16))] : null,
+          boxShadow: featured
+              ? [
+                  BoxShadow(
+                    color: AppColors.deep.withAlpha(46),
+                    blurRadius: 36,
+                    offset: const Offset(0, 16),
+                  ),
+                ]
+              : null,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -198,7 +314,9 @@ class _TicketCard extends ConsumerWidget {
               Container(
                 height: 4,
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(colors: [AppColors.coral, AppColors.gold]),
+                  gradient: LinearGradient(
+                    colors: [AppColors.coral, AppColors.gold],
+                  ),
                 ),
               ),
             Padding(
@@ -206,14 +324,24 @@ class _TicketCard extends ConsumerWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 64, height: 64,
+                    width: 64,
+                    height: 64,
                     padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                     child: QrImageView(
                       data: ticket.id,
                       version: QrVersions.auto,
-                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deep),
-                      dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.deep),
+                      eyeStyle: const QrEyeStyle(
+                        eyeShape: QrEyeShape.square,
+                        color: AppColors.deep,
+                      ),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: AppColors.deep,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -223,28 +351,70 @@ class _TicketCard extends ConsumerWidget {
                       children: [
                         Row(
                           children: [
-                            Eyebrow('● ${ticket.eventDate}', color: featured ? AppColors.gold : AppColors.coral, dot: false),
+                            Eyebrow(
+                              "● ${ticket.eventDate}",
+                              color: featured
+                                  ? AppColors.gold
+                                  : AppColors.coral,
+                              dot: false,
+                            ),
                             if (featured) ...[
                               const SizedBox(width: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                decoration: BoxDecoration(color: Colors.white.withAlpha(28), borderRadius: BorderRadius.circular(20)),
-                                child: Text(ticket.countdown, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: AppColors.gold)),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withAlpha(28),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  ticket.countdown,
+                                  style: const TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                    color: AppColors.gold,
+                                  ),
+                                ),
                               ),
                             ],
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(ticket.eventTitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.3,
-                                color: featured ? Colors.white : AppColors.textPrimary, height: 1.2)),
+                        Text(
+                          ticket.eventTitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                            color: featured
+                                ? Colors.white
+                                : AppColors.textPrimary,
+                            height: 1.2,
+                          ),
+                        ),
                         const SizedBox(height: 3),
-                        Text(ticket.eventLocation,
-                            style: TextStyle(fontSize: 11, color: featured ? Colors.white60 : AppColors.textMuted)),
+                        Text(
+                          ticket.eventLocation,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: featured
+                                ? Colors.white60
+                                : AppColors.textMuted,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  Icon(Icons.qr_code_2, size: 22, color: featured ? Colors.white : AppColors.deep),
+                  Icon(
+                    Icons.qr_code_2,
+                    size: 22,
+                    color: featured ? Colors.white : AppColors.deep,
+                  ),
                 ],
               ),
             ),
@@ -253,12 +423,35 @@ class _TicketCard extends ConsumerWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Divider(color: featured ? Colors.white24 : AppColors.borderColor, height: 1),
+                  child: Divider(
+                    color: featured ? Colors.white24 : AppColors.borderColor,
+                    height: 1,
+                  ),
                 ),
-                Positioned(left: -8, top: -8, child: Container(width: 16, height: 16,
-                    decoration: BoxDecoration(color: AppColors.background, shape: BoxShape.circle))),
-                Positioned(right: -8, top: -8, child: Container(width: 16, height: 16,
-                    decoration: BoxDecoration(color: AppColors.background, shape: BoxShape.circle))),
+                Positioned(
+                  left: -8,
+                  top: -8,
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: -8,
+                  top: -8,
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
               ],
             ),
             Container(
@@ -270,15 +463,36 @@ class _TicketCard extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(ticket.code, style: TextStyle(fontFamily: 'monospace', fontSize: 13,
-                            fontWeight: FontWeight.w700, letterSpacing: 2.5,
-                            color: featured ? Colors.white : AppColors.textPrimary)),
+                        Text(
+                          ticket.code,
+                          style: TextStyle(
+                            fontFamily: "monospace",
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2.5,
+                            color: featured
+                                ? Colors.white
+                                : AppColors.textPrimary,
+                          ),
+                        ),
                         const SizedBox(height: 2),
-                        Text('Tap to present', style: TextStyle(fontSize: 10, color: featured ? Colors.white54 : AppColors.textMuted)),
+                        Text(
+                          "Tap to present",
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: featured
+                                ? Colors.white54
+                                : AppColors.textMuted,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right, size: 18, color: featured ? Colors.white38 : AppColors.textMuted),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: featured ? Colors.white38 : AppColors.textMuted,
+                  ),
                 ],
               ),
             ),
@@ -290,23 +504,154 @@ class _TicketCard extends ConsumerWidget {
 
   void _showFullQr(BuildContext context, WidgetRef ref) {
     final user = ref.read(authProvider).valueOrNull;
-    Navigator.of(context).push(PageRouteBuilder(
-      pageBuilder: (_, __, ___) => _QrFullScreen(
-        ticket: ticket,
-        userName: user?.fullName ?? 'Attendee',
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => _QrFullScreen(
+          ticket: ticket,
+          userName: user?.fullName ?? "Attendee",
+        ),
+        transitionsBuilder: (_, anim, __, child) =>
+            FadeTransition(opacity: anim, child: child),
       ),
-      transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
-    ));
+    );
   }
 }
 
-class _QrFullScreen extends StatelessWidget {
+class _QrFullScreen extends ConsumerStatefulWidget {
   const _QrFullScreen({required this.ticket, required this.userName});
   final Ticket ticket;
   final String userName;
 
   @override
+  ConsumerState<_QrFullScreen> createState() => _QrFullScreenState();
+}
+
+class _QrFullScreenState extends ConsumerState<_QrFullScreen> {
+  bool _appleLoading = false;
+  bool _googleLoading = false;
+
+  Future<void> _fetchPass(String passType) async {
+    setState(() {
+      if (passType == "apple") {
+        _appleLoading = true;
+      } else {
+        _googleLoading = true;
+      }
+    });
+    try {
+      final pass = await ref
+          .read(registrationRepositoryProvider)
+          .getWalletPass(
+            registrationId: widget.ticket.registration.id,
+            passType: passType,
+          );
+      if (mounted) _showPassDialog(pass);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message), backgroundColor: AppColors.coral),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (passType == "apple") {
+            _appleLoading = false;
+          } else {
+            _googleLoading = false;
+          }
+        });
+      }
+    }
+  }
+
+  void _showPassDialog(WalletPass pass) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          pass.isApple ? "Added to Apple Wallet" : "Added to Google Wallet",
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: Text(
+          "Your pass is ready. In a production build this opens the ${pass.isApple ? ".pkpass" : "Google Pay"} file directly.",
+          style: const TextStyle(
+            fontSize: 13,
+            color: AppColors.textMuted,
+            height: 1.5,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              "OK",
+              style: TextStyle(
+                color: AppColors.coral,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// open Google Maps with a query for the event location
+  Future<void> _openMap() async {
+    final location = widget.ticket.eventLocation;
+    if (location.isEmpty) return;
+    final encoded = Uri.encodeComponent(location);
+    final uri = Uri.parse("https://maps.google.com/?q=$encoded");
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Could not open Maps.")),
+      );
+    }
+  }
+
+  /// copy a shareable link to clipboard and show toast
+  Future<void> _share() async {
+    final text = "Check out ${widget.ticket.eventTitle} - ${widget.ticket.eventLocation}";
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Link copied")),
+      );
+    }
+  }
+
+  /// open device calendar via URL scheme - falls back to toast on failure
+  Future<void> _openCalendar() async {
+    // use a webcal/data URI that opens the system calendar chooser
+    final uri = Uri.parse("calshow:");
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    } else {
+      // Android fallback - open Google Calendar
+      final gcal = Uri.parse("https://calendar.google.com/calendar/r");
+      if (await canLaunchUrl(gcal)) {
+        await launchUrl(gcal, mode: LaunchMode.externalApplication);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Could not open calendar.")),
+        );
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final ticket = widget.ticket;
+    final userName = widget.userName;
     return Scaffold(
       backgroundColor: const Color(0xFF0A1628),
       body: SafeArea(
@@ -319,9 +664,17 @@ class _QrFullScreen extends StatelessWidget {
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: Container(
-                      width: 38, height: 38,
-                      decoration: BoxDecoration(color: Colors.white.withAlpha(20), borderRadius: BorderRadius.circular(11)),
-                      child: const Icon(Icons.arrow_back, size: 20, color: Colors.white),
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withAlpha(20),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Icon(
+                        Icons.arrow_back,
+                        size: 20,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   const Spacer(),
@@ -330,18 +683,42 @@ class _QrFullScreen extends StatelessWidget {
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(color: Colors.white.withAlpha(20), borderRadius: BorderRadius.circular(999)),
-                        child: const Row(children: [
-                          Icon(Icons.circle, size: 7, color: Colors.greenAccent),
-                          SizedBox(width: 5),
-                          Text('BRIGHTNESS MAX', style: TextStyle(fontFamily: 'monospace', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: Colors.white)),
-                        ]),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withAlpha(20),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.circle,
+                              size: 7,
+                              color: Colors.greenAccent,
+                            ),
+                            SizedBox(width: 5),
+                            Text(
+                              "BRIGHTNESS MAX",
+                              style: TextStyle(
+                                fontFamily: "monospace",
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                   const Spacer(),
-                  const Icon(Icons.ios_share, size: 22, color: Colors.white60),
+                  GestureDetector(
+                    onTap: _share,
+                    child: const Icon(Icons.ios_share, size: 22, color: Colors.white60),
+                  ),
                 ],
               ),
             ),
@@ -355,7 +732,13 @@ class _QrFullScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(24),
-                        boxShadow: [BoxShadow(color: Colors.black.withAlpha(100), blurRadius: 60, offset: const Offset(0, 24))],
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(100),
+                            blurRadius: 60,
+                            offset: const Offset(0, 24),
+                          ),
+                        ],
                       ),
                       child: Column(
                         children: [
@@ -363,63 +746,139 @@ class _QrFullScreen extends StatelessWidget {
                             height: 5,
                             margin: const EdgeInsets.only(bottom: 18),
                             decoration: const BoxDecoration(
-                              gradient: LinearGradient(colors: [AppColors.coral, AppColors.gold]),
-                              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                              gradient: LinearGradient(
+                                colors: [AppColors.coral, AppColors.gold],
+                              ),
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(24),
+                              ),
                             ),
                           ),
-                          MonoLabel('● ${ticket.eventLocation.toUpperCase()}', size: 9.5, color: AppColors.textMuted, tracking: 1.0),
+                          MonoLabel(
+                            "● ${ticket.eventLocation.toUpperCase()}",
+                            size: 9.5,
+                            color: AppColors.textMuted,
+                            tracking: 1.0,
+                          ),
                           const SizedBox(height: 8),
-                          Text(ticket.eventTitle,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: AppColors.textPrimary)),
+                          Text(
+                            ticket.eventTitle,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
                           const SizedBox(height: 12),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.event_outlined, size: 13, color: AppColors.textMuted),
+                              const Icon(
+                                Icons.event_outlined,
+                                size: 13,
+                                color: AppColors.textMuted,
+                              ),
                               const SizedBox(width: 4),
-                              Text(ticket.eventDateTime, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                              Text(
+                                ticket.eventDateTime,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
                               const SizedBox(width: 14),
-                              const Icon(Icons.place_outlined, size: 13, color: AppColors.textMuted),
+                              const Icon(
+                                Icons.place_outlined,
+                                size: 13,
+                                color: AppColors.textMuted,
+                              ),
                               const SizedBox(width: 4),
                               Flexible(
-                                child: Text(ticket.eventLocation, overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                                child: Text(
+                                  ticket.eventLocation,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 18),
                           Container(
-                            width: 210, height: 210,
+                            width: 210,
+                            height: 210,
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              border: Border.all(color: AppColors.deep, width: 2.5),
+                              border: Border.all(
+                                color: AppColors.deep,
+                                width: 2.5,
+                              ),
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: QrImageView(
                               data: ticket.code,
                               version: QrVersions.auto,
-                              eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deep),
-                              dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.deep),
+                              eyeStyle: const QrEyeStyle(
+                                eyeShape: QrEyeShape.square,
+                                color: AppColors.deep,
+                              ),
+                              dataModuleStyle: const QrDataModuleStyle(
+                                dataModuleShape: QrDataModuleShape.square,
+                                color: AppColors.deep,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 16),
-                          Text(ticket.code.replaceAll('-', ' - '),
-                              style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700, letterSpacing: 3.5, fontSize: 18, color: AppColors.textPrimary)),
+                          Text(
+                            ticket.code.replaceAll("-", " - "),
+                            style: const TextStyle(
+                              fontFamily: "monospace",
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 3.5,
+                              fontSize: 18,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
                           const SizedBox(height: 5),
-                          Text('${ticket.registration.quantity} attendee - General admission',
-                              style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                          Text(
+                            "${ticket.registration.quantity} attendee - General admission",
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
                           const SizedBox(height: 12),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(color: AppColors.low, borderRadius: BorderRadius.circular(10)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.low,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.badge_outlined, size: 14, color: AppColors.textMuted),
+                                const Icon(
+                                  Icons.badge_outlined,
+                                  size: 14,
+                                  color: AppColors.textMuted,
+                                ),
                                 const SizedBox(width: 5),
-                                Text(userName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                                Text(
+                                  userName,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -433,34 +892,103 @@ class _QrFullScreen extends StatelessWidget {
                         color: Colors.white.withAlpha(16),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Row(children: [
-                        Icon(Icons.wifi_off, size: 22, color: AppColors.gold),
-                        SizedBox(width: 12),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Works offline', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white)),
-                          SizedBox(height: 3),
-                          Text('Cached at registration, no signal needed at the door.', style: TextStyle(fontSize: 11.5, color: Colors.white60, height: 1.4)),
-                        ])),
-                      ]),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.wifi_off, size: 22, color: AppColors.gold),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Works offline",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(height: 3),
+                                Text(
+                                  "Cached at registration, no signal needed at the door.",
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: Colors.white60,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // wallet pass buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _WalletButton(
+                            key: const Key("apple-wallet-btn"),
+                            label: "Apple Wallet",
+                            icon: Icons.wallet,
+                            loading: _appleLoading,
+                            onTap: () => _fetchPass("apple"),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _WalletButton(
+                            key: const Key("google-wallet-btn"),
+                            label: "Google Wallet",
+                            icon: Icons.account_balance_wallet_outlined,
+                            loading: _googleLoading,
+                            onTap: () => _fetchPass("google"),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        _DarkActionBtn(icon: Icons.calendar_month_outlined, label: 'Calendar'),
+                        _DarkActionBtn(
+                          icon: Icons.calendar_month_outlined,
+                          label: "Calendar",
+                          onTap: _openCalendar,
+                        ),
                         const SizedBox(width: 8),
-                        _DarkActionBtn(icon: Icons.place_outlined, label: 'Map'),
+                        _DarkActionBtn(
+                          icon: Icons.place_outlined,
+                          label: "Map",
+                          onTap: _openMap,
+                        ),
                         const SizedBox(width: 8),
-                        _DarkActionBtn(icon: Icons.ios_share, label: 'Share'),
+                        _DarkActionBtn(
+                          icon: Icons.ios_share,
+                          label: "Share",
+                          onTap: _share,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
                     GestureDetector(
                       onTap: () => Navigator.pop(context),
                       child: Container(
-                        width: double.infinity, height: 56,
-                        decoration: BoxDecoration(color: AppColors.deep, borderRadius: BorderRadius.circular(14)),
+                        width: double.infinity,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: AppColors.deep,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                         child: const Center(
-                          child: Text('Done', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+                          child: Text(
+                            "Done",
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -475,23 +1003,91 @@ class _QrFullScreen extends StatelessWidget {
   }
 }
 
+class _WalletButton extends StatelessWidget {
+  const _WalletButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.loading,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final bool loading;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: loading ? null : onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white.withAlpha(20),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white.withAlpha(30)),
+        ),
+        child: loading
+            ? const Center(
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                ),
+              )
+            : Column(
+                children: [
+                  Icon(icon, size: 20, color: Colors.white),
+                  const SizedBox(height: 5),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
 class _DarkActionBtn extends StatelessWidget {
-  const _DarkActionBtn({required this.icon, required this.label});
+  const _DarkActionBtn({required this.icon, required this.label, required this.onTap});
   final IconData icon;
   final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(color: Colors.white.withAlpha(16), borderRadius: BorderRadius.circular(12)),
-        child: Column(
-          children: [
-            Icon(icon, size: 20, color: Colors.white),
-            const SizedBox(height: 5),
-            Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white)),
-          ],
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          decoration: BoxDecoration(
+            color: Colors.white.withAlpha(16),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 20, color: Colors.white),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

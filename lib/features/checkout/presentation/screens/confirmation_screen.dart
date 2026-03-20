@@ -1,22 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-/// Confirmation - success state with real QR ticket. Step 3 of 3.
+/// Confirmation: success state with real QR ticket. Step 3 of 3.
 class ConfirmationScreen extends StatelessWidget {
   const ConfirmationScreen({
     super.key,
     required this.eventTitle,
     required this.registrationCode,
     required this.orderId,
+    this.startDate,
+    this.endDate,
   });
 
   final String eventTitle;
   final String registrationCode;
   final String orderId;
+
+  /// Optional event start/end for calendar integration.
+  final DateTime? startDate;
+  final DateTime? endDate;
+
+  /// Open Google Calendar with the event pre-filled.
+  /// Falls back to a toast if dates are not available.
+  Future<void> _addToCalendar(BuildContext context) async {
+    if (startDate == null || endDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Open your tickets to add to calendar')),
+      );
+      return;
+    }
+
+    final calUrl = Uri.parse(
+      'https://calendar.google.com/calendar/render?action=TEMPLATE'
+      '&text=${Uri.encodeComponent(eventTitle)}'
+      '&dates=${_fmtGcal(startDate!)}/${_fmtGcal(endDate!)}',
+    );
+
+    await launchUrl(calUrl, mode: LaunchMode.externalApplication);
+  }
+
+  /// Format a DateTime as YYYYMMDDTHHmmssZ for Google Calendar query params.
+  static String _fmtGcal(DateTime dt) {
+    final u = dt.toUtc();
+    String pad(int n) => n.toString().padLeft(2, '0');
+    return '${u.year}${pad(u.month)}${pad(u.day)}T${pad(u.hour)}${pad(u.minute)}${pad(u.second)}Z';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +70,7 @@ class ConfirmationScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(22, 0, 22, 40),
         child: Column(
           children: [
-            // step dots
+            // step dots - all filled on the final step
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(3, (i) => Container(
@@ -59,8 +92,8 @@ class ConfirmationScreen extends StatelessWidget {
                 Container(
                   width: 88,
                   height: 88,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFDCFCE7),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -72,7 +105,7 @@ class ConfirmationScreen extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                 ),
-                const Icon(Icons.check, size: 52, color: Color(0xFF166534)),
+                const Icon(Icons.check, size: 52, color: Color(0xFF166634)),
               ],
             ),
             const SizedBox(height: 22),
@@ -80,10 +113,23 @@ class ConfirmationScreen extends StatelessWidget {
             RichText(
               textAlign: TextAlign.center,
               text: const TextSpan(
-                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500, color: AppColors.textPrimary, letterSpacing: -0.8, height: 1.1),
+                style: TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textPrimary,
+                  letterSpacing: -0.8,
+                  height: 1.1,
+                ),
                 children: [
                   TextSpan(text: "You're "),
-                  TextSpan(text: 'confirmed.', style: TextStyle(fontStyle: FontStyle.italic, color: AppColors.success, fontFamily: 'serif')),
+                  TextSpan(
+                    text: 'confirmed.',
+                    style: TextStyle(
+                      fontStyle: FontStyle.italic,
+                      color: AppColors.success,
+                      fontFamily: 'serif',
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -106,7 +152,7 @@ class ConfirmationScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  // notch
+                  // gradient notch
                   Container(
                     height: 4,
                     margin: const EdgeInsets.only(bottom: 16),
@@ -115,12 +161,17 @@ class ConfirmationScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const MonoLabel('ALBRIGHT INSTITUTE - OCT 12', size: 9.5, color: AppColors.textMuted),
+                  MonoLabel('ORDER $orderId', size: 9.5, color: AppColors.textMuted),
                   const SizedBox(height: 8),
                   Text(
                     eventTitle,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: AppColors.textPrimary),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -138,16 +189,28 @@ class ConfirmationScreen extends StatelessWidget {
                       data: registrationCode,
                       version: QrVersions.auto,
                       eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deep),
-                      dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.deep),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: AppColors.deep,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(
                     registrationCode,
-                    style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700, letterSpacing: 4, fontSize: 18, color: AppColors.textPrimary),
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 4,
+                      fontSize: 18,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 5),
-                  const Text('Show at the door - works offline', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  const Text(
+                    'Show at the door - works offline',
+                    style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                  ),
                 ],
               ),
             ),
@@ -156,14 +219,26 @@ class ConfirmationScreen extends StatelessWidget {
             // action buttons
             Row(
               children: [
-                Expanded(child: _ActionBtn(icon: Icons.calendar_month_outlined, label: 'Add to calendar', onTap: () {})),
+                Expanded(
+                  child: _ActionBtn(
+                    icon: Icons.calendar_month_outlined,
+                    label: 'Add to calendar',
+                    onTap: () => _addToCalendar(context),
+                  ),
+                ),
                 const SizedBox(width: 10),
-                Expanded(child: _ActionBtn(icon: Icons.directions_outlined, label: 'Directions', onTap: () {})),
+                Expanded(
+                  child: _ActionBtn(
+                    icon: Icons.confirmation_number_outlined,
+                    label: 'My tickets',
+                    onTap: () => context.go(Routes.tickets),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 14),
 
-            // referral nudge
+            // share nudge
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -175,10 +250,19 @@ class ConfirmationScreen extends StatelessWidget {
                   const Icon(Icons.celebration_outlined, size: 20, color: AppColors.navy),
                   const SizedBox(width: 10),
                   const Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Earn \$20 for each friend', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.navy)),
-                      Text('Share your referral code', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
-                    ]),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Bring a friend!',
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.navy),
+                        ),
+                        Text(
+                          'Share the event with your network',
+                          style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                        ),
+                      ],
+                    ),
                   ),
                   const Icon(Icons.chevron_right, size: 18, color: AppColors.navy),
                 ],
@@ -222,7 +306,10 @@ class _ActionBtn extends StatelessWidget {
           children: [
             Icon(icon, size: 20, color: AppColors.navy),
             const SizedBox(height: 4),
-            Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+            ),
           ],
         ),
       ),

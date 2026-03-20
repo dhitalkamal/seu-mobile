@@ -1,34 +1,25 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
-import 'package:sansaar_mobile/features/events/domain/models/event.dart';
-import 'package:sansaar_mobile/features/notifications/presentation/providers/notifications_provider.dart';
-import 'package:sansaar_mobile/features/saved/presentation/providers/saved_events_provider.dart';
-import 'package:sansaar_mobile/features/events/presentation/providers/events_provider.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/app_error_widget.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
-
-const _imgs = [
-  'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80',
-  'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=800&q=80',
-  'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=800&q=80',
-  'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=800&q=80',
-  'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=800&q=80',
-  'https://images.unsplash.com/photo-1591115765373-5207764f72e7?w=800&q=80',
-];
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:mobile/features/events/domain/models/event.dart';
+import 'package:mobile/features/notifications/presentation/providers/notifications_provider.dart';
+import 'package:mobile/features/saved/presentation/providers/saved_events_provider.dart';
+import 'package:mobile/features/events/presentation/providers/events_provider.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/app_error_widget.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/event_image.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final eventsAsync = ref.watch(publicEventsProvider((search: null, isFree: null)));
+    final eventsAsync = ref.watch(publicEventsProvider((search: null, isFree: null, isOnline: null, organiserId: null)));
     final user = ref.watch(authProvider).valueOrNull;
     final now = DateTime.now();
     final dateStr = DateFormat('EEE MMM d').format(now).toUpperCase();
@@ -38,7 +29,7 @@ class HomeScreen extends ConsumerWidget {
       body: eventsAsync.when(
         loading: () => const LoadingWidget(),
         error: (e, _) => AppErrorWidget(
-          message: e.toString().replaceFirst('Exception: ', ''),
+          error: e,
           onRetry: () => ref.invalidate(publicEventsProvider),
         ),
         data: (events) => RefreshIndicator(
@@ -107,7 +98,7 @@ class HomeScreen extends ConsumerWidget {
 
               // Editorial hero
               if (events.isNotEmpty)
-                SliverToBoxAdapter(child: _HeroCard(event: events[0], imageUrl: _imgs[0])),
+                SliverToBoxAdapter(child: _HeroCard(event: events[0])),
 
               // Curated for you
               if (events.length > 1) ...[
@@ -125,7 +116,7 @@ class HomeScreen extends ConsumerWidget {
                       padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
                       itemCount: events.length - 1,
                       separatorBuilder: (_, __) => const SizedBox(width: 12),
-                      itemBuilder: (_, i) => _HorizontalCard(event: events[i + 1], imageUrl: _imgs[(i + 1) % _imgs.length]),
+                      itemBuilder: (_, i) => _HorizontalCard(event: events[i + 1]),
                     ),
                   ),
                 ),
@@ -170,7 +161,7 @@ class HomeScreen extends ConsumerWidget {
                     delegate: SliverChildBuilderDelegate(
                       (_, i) => Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: _FollowingCard(event: events[i + 3], imageUrl: _imgs[(i + 3) % _imgs.length]),
+                        child: _FollowingCard(event: events[i + 3]),
                       ),
                       childCount: (events.length - 3).clamp(0, 3),
                     ),
@@ -195,9 +186,8 @@ class HomeScreen extends ConsumerWidget {
 // 380px editorial hero
 
 class _HeroCard extends ConsumerWidget {
-  const _HeroCard({required this.event, required this.imageUrl});
+  const _HeroCard({required this.event});
   final Event event;
-  final String imageUrl;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -213,9 +203,7 @@ class _HeroCard extends ConsumerWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            CachedNetworkImage(imageUrl: imageUrl, fit: BoxFit.cover,
-              placeholder: (_, __) => Container(color: AppColors.low),
-              errorWidget: (_, __, ___) => Container(color: AppColors.deep)),
+            EventImage(eventId: event.id, imageUrl: event.coverImage, eventTitle: event.title, fit: BoxFit.cover),
             // gradient
             const DecoratedBox(
               decoration: BoxDecoration(
@@ -349,13 +337,11 @@ class _HeroCard extends ConsumerWidget {
 // 230px horizontal scroll card
 
 class _HorizontalCard extends StatelessWidget {
-  const _HorizontalCard({required this.event, required this.imageUrl});
+  const _HorizontalCard({required this.event});
   final Event event;
-  final String imageUrl;
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('MMM d').format(event.startDate).toUpperCase();
     return GestureDetector(
       onTap: () => context.push(Routes.eventDetail(event.id)),
       child: Container(
@@ -371,17 +357,13 @@ class _HorizontalCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                CachedNetworkImage(
-                  imageUrl: imageUrl, width: 230, height: 140, fit: BoxFit.cover,
-                  placeholder: (_, __) => Container(height: 140, color: AppColors.low),
-                  errorWidget: (_, __, ___) => Container(height: 140, color: AppColors.low),
-                ),
+                EventImage(eventId: event.id, imageUrl: event.coverImage, width: 230, height: 140, eventTitle: event.title),
                 Positioned(
                   top: 10, left: 10,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(color: Colors.white.withAlpha(240), borderRadius: BorderRadius.circular(6)),
-                    child: Text(dateStr, style: const TextStyle(fontFamily: 'monospace', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: AppColors.deep)),
+                    child: Text(event.dateDisplay, style: const TextStyle(fontFamily: 'monospace', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: AppColors.deep)),
                   ),
                 ),
               ],
@@ -391,7 +373,7 @@ class _HorizontalCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Eyebrow(event.status.toUpperCase(), color: AppColors.coral, dot: true),
+                  Eyebrow('● ${event.dateDisplay} · ${event.typeLabel}', color: AppColors.coral, dot: false),
                   const SizedBox(height: 4),
                   Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: AppColors.textPrimary, height: 1.25)),
@@ -420,16 +402,20 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // navigate to search pre-filtered by this category
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
-        child: Column(
-          children: [
-            Icon(icon, size: 22, color: AppColors.deep),
-            const SizedBox(height: 6),
-            Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.deep)),
-          ],
+      child: GestureDetector(
+        onTap: () => context.push("/search?category=${label.toLowerCase()}"),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
+          child: Column(
+            children: [
+              Icon(icon, size: 22, color: AppColors.deep),
+              const SizedBox(height: 6),
+              Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.deep)),
+            ],
+          ),
         ),
       ),
     );
@@ -451,7 +437,20 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Eyebrow(label, color: labelColor, dot: false),
         if (action != null)
-          Text(action!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
+          GestureDetector(
+            onTap: () {
+              if (action == "See all") {
+                // navigate to search with no filter
+                context.push("/search");
+              } else if (action == "Manage") {
+                // manage following - placeholder until backend supports it
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Manage following - coming soon.")),
+                );
+              }
+            },
+            child: Text(action!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
+          ),
       ],
     );
   }
@@ -460,13 +459,11 @@ class _SectionHeader extends StatelessWidget {
 // 
 
 class _FollowingCard extends StatelessWidget {
-  const _FollowingCard({required this.event, required this.imageUrl});
+  const _FollowingCard({required this.event});
   final Event event;
-  final String imageUrl;
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('MMM d').format(event.startDate).toUpperCase();
     return GestureDetector(
       onTap: () => context.push(Routes.eventDetail(event.id)),
       child: Container(
@@ -474,18 +471,20 @@ class _FollowingCard extends StatelessWidget {
         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.borderColor)),
         child: Row(
           children: [
-            ClipRRect(
+            EventImage(
+              eventId: event.id,
+              imageUrl: event.coverImage,
+              width: 68,
+              height: 68,
               borderRadius: BorderRadius.circular(12),
-              child: CachedNetworkImage(imageUrl: imageUrl, width: 68, height: 68, fit: BoxFit.cover,
-                placeholder: (_, __) => Container(width: 68, height: 68, color: AppColors.low),
-                errorWidget: (_, __, ___) => Container(width: 68, height: 68, color: AppColors.low)),
+              eventTitle: event.title,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  MonoLabel(dateStr, size: 9.5, color: AppColors.coral, tracking: 0.6),
+                  MonoLabel(event.dateDisplay, size: 9.5, color: AppColors.coral, tracking: 0.6),
                   const SizedBox(height: 3),
                   Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: AppColors.textPrimary)),
