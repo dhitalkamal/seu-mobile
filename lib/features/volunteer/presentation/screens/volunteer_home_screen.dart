@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/features/auth/presentation/providers/auth_provider.dart';
-import 'package:sansaar_mobile/features/volunteer/domain/models/volunteer_shift.dart';
-import 'package:sansaar_mobile/features/volunteer/presentation/providers/volunteer_provider.dart';
-import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_dashboard_screen.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:mobile/features/volunteer/domain/models/volunteer_shift.dart';
+import 'package:mobile/features/volunteer/presentation/providers/volunteer_provider.dart';
+import 'package:mobile/features/volunteer/presentation/screens/my_shifts_screen.dart';
+import 'package:mobile/features/volunteer/presentation/screens/volunteer_dashboard_screen.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
 
 class VolunteerHomeScreen extends ConsumerWidget {
   const VolunteerHomeScreen({super.key});
@@ -37,7 +38,7 @@ class VolunteerHomeScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const MonoLabel('● VOLUNTEER MODE', size: 10, color: AppColors.coral, tracking: 1.2),
+                        const MonoLabel('VOLUNTEER MODE', size: 10, color: AppColors.coral, tracking: 1.2),
                         const SizedBox(height: 6),
                         Display(
                           user != null ? 'Hi ${user.firstName}' : 'Volunteer',
@@ -68,86 +69,119 @@ class VolunteerHomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
 
-              // global stats
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.borderColor),
-                ),
-                child: Row(
-                  children: [
-                    _StatCell(value: '0h', label: 'HOURS', color: AppColors.lavender),
-                    _Divider(),
-                    _StatCell(value: '0', label: 'SHIFTS', color: AppColors.mint),
-                    _Divider(),
-                    _StatCell(value: '—', label: 'RATING', color: AppColors.peach),
-                  ],
-                ),
+              // global stats computed from real shift data
+              shiftsAsync.when(
+                loading: () => const SizedBox.shrink(),
+                error: (_, __) => const SizedBox.shrink(),
+                data: (shifts) {
+                  final completed = shifts.where((s) => s.status == 'completed').toList();
+                  double totalHours = 0;
+                  for (final s in completed) {
+                    totalHours += s.endTime.difference(s.startTime).inMinutes / 60;
+                  }
+                  final hoursStr = totalHours >= 1
+                      ? '${totalHours.toStringAsFixed(0)}h'
+                      : totalHours > 0
+                          ? '${(totalHours * 60).toStringAsFixed(0)}m'
+                          : '0h';
+
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.borderColor),
+                    ),
+                    child: Row(
+                      children: [
+                        _StatCell(value: hoursStr, label: 'HOURS', color: AppColors.lavender),
+                        _Divider(),
+                        _StatCell(value: '${shifts.length}', label: 'SHIFTS', color: AppColors.mint),
+                        _Divider(),
+                        _StatCell(
+                          value: completed.isEmpty ? '0' : '${completed.length}',
+                          label: 'DONE',
+                          color: AppColors.peach,
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 16),
 
               // certification / achievements card
-              GestureDetector(
-                onTap: () => context.push(Routes.achievements),
-                child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFF3D6), Color(0xFFFFEDD5)],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.gold.withAlpha(80)),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
+              shiftsAsync.when(
+                loading: () => const SizedBox.shrink(),
+                error: (_, __) => const SizedBox.shrink(),
+                data: (shifts) {
+                  final completed = shifts.where((s) => s.status == 'completed').length;
+                  const goal = 5;
+                  final progress = (completed / goal).clamp(0.0, 1.0);
+
+                  return GestureDetector(
+                    onTap: () => context.push(Routes.achievements),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white.withAlpha(180),
-                        borderRadius: BorderRadius.circular(12),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFF3D6), Color(0xFFFFEDD5)],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.gold.withAlpha(80)),
                       ),
-                      child: const Icon(Icons.workspace_premium_outlined, size: 24, color: AppColors.gold),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          const Text(
-                            'Spring 2025 Certificate',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.deep,
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withAlpha(180),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(Icons.workspace_premium_outlined, size: 24, color: AppColors.gold),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  completed >= goal ? 'Certificate earned!' : 'Volunteer Certificate',
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.deep,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  completed >= goal
+                                      ? 'You completed $completed shifts'
+                                      : '$completed of $goal shifts completed',
+                                  style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                                ),
+                                const SizedBox(height: 8),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(3),
+                                  child: LinearProgressIndicator(
+                                    value: progress,
+                                    backgroundColor: Colors.white.withAlpha(180),
+                                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.gold),
+                                    minHeight: 4,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Complete 5 shifts to earn',
-                            style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-                          ),
-                          const SizedBox(height: 8),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(3),
-                            child: LinearProgressIndicator(
-                              value: 0.0,
-                              backgroundColor: Colors.white.withAlpha(180),
-                              valueColor: AlwaysStoppedAnimation<Color>(AppColors.gold),
-                              minHeight: 4,
-                            ),
-                          ),
+                          const SizedBox(width: 10),
+                          const Icon(Icons.chevron_right, size: 18, color: AppColors.gold),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    const Icon(Icons.chevron_right, size: 18, color: AppColors.gold),
-                  ],
-                ),
+                  );
+                },
               ),
-            ),
               const SizedBox(height: 22),
 
               // shifts section
@@ -169,11 +203,26 @@ class VolunteerHomeScreen extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Eyebrow('ALL SHIFTS', color: AppColors.textMuted, dot: false),
-                          Text(
-                            '${shifts.length} total',
-                            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                          // navigate to the dedicated my-shifts screen
+                          GestureDetector(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => const MyShiftsScreen()),
+                            ),
+                            child: const Text(
+                              'View all',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.navy,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${shifts.length} total',
+                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                       ),
                       const SizedBox(height: 12),
                       if (shifts.isEmpty)
@@ -283,7 +332,7 @@ class _NextShiftHero extends StatelessWidget {
           children: [
             Row(
               children: [
-                const MonoLabel('● YOUR NEXT SHIFT', size: 9.5, color: AppColors.gold, tracking: 1.1),
+                const MonoLabel('YOUR NEXT SHIFT', size: 9.5, color: AppColors.gold, tracking: 1.1),
                 const Spacer(),
                 if (shift.isToday)
                   Container(
@@ -321,7 +370,7 @@ class _NextShiftHero extends StatelessWidget {
                   const Icon(Icons.event_outlined, size: 13, color: Colors.white60),
                   const SizedBox(width: 6),
                   Text(
-                    '$dateStr · $startT – $endT',
+                    '$dateStr  $startT to $endT',
                     style: const TextStyle(fontSize: 12, color: Colors.white70),
                   ),
                   const Spacer(),
@@ -426,7 +475,7 @@ class _ShiftRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   MonoLabel(
-                    '● $dateStr · ${shift.location}',
+                    '$dateStr  ${shift.location}',
                     size: 10,
                     color: AppColors.textMuted,
                     tracking: 0.5,

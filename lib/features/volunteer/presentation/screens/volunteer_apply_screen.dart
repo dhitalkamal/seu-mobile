@@ -1,16 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sansaar_mobile/features/volunteer/data/volunteer_repository.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/primary_button.dart';
+import 'package:mobile/features/volunteer/data/volunteer_repository.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/utils/toast.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/primary_button.dart';
 
 /// Volunteer apply screen - submit application for a specific volunteer role.
 class VolunteerApplyScreen extends ConsumerStatefulWidget {
-  const VolunteerApplyScreen({super.key, required this.roleId});
+  const VolunteerApplyScreen({
+    super.key,
+    required this.roleId,
+    required this.eventId,
+  });
 
   /// The volunteer role ID to apply to.
   final String roleId;
+
+  /// The event this role belongs to.
+  final String eventId;
 
   @override
   ConsumerState<VolunteerApplyScreen> createState() => _VolunteerApplyScreenState();
@@ -194,21 +202,24 @@ class _VolunteerApplyScreenState extends ConsumerState<VolunteerApplyScreen> {
           onPressed: () async {
             setState(() => _loading = true);
             try {
-              await ref
-                  .read(volunteerRepositoryProvider)
-                  .applyToRole(widget.roleId);
+              // collect selected skills and availability before submitting
+              final selectedSkills = _skills.entries
+                  .where((e) => e.value)
+                  .map((e) => e.key)
+                  .toList();
+
+              await ref.read(volunteerRepositoryProvider).applyToRole(
+                    roleId: widget.roleId,
+                    eventId: widget.eventId,
+                    skills: selectedSkills,
+                    availableDays: Map<int, bool>.from(_days),
+                    timeSlot: _timeSlot,
+                  );
               if (!mounted) return;
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Application submitted! We\'ll notify you within 24 hours.'),
-                ),
-              );
-            } on Exception catch (e) {
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-              );
+              showSuccessToast(context, 'Application submitted! We\'ll notify you within 24 hours.');
+            } catch (e) {
+              if (mounted) showErrorToast(context, e);
             } finally {
               if (mounted) setState(() => _loading = false);
             }

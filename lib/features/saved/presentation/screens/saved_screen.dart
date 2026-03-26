@@ -1,31 +1,22 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/features/events/domain/models/event.dart';
-import 'package:sansaar_mobile/features/events/presentation/providers/events_provider.dart';
-import 'package:sansaar_mobile/features/saved/presentation/providers/saved_events_provider.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/features/events/domain/models/event.dart';
+import 'package:mobile/features/events/presentation/providers/events_provider.dart';
+import 'package:mobile/features/saved/presentation/providers/saved_events_provider.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/event_image.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
 
 class SavedScreen extends ConsumerWidget {
   const SavedScreen({super.key});
 
-  static const _imgs = [
-    'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&q=70',
-    'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=400&q=70',
-    'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=400&q=70',
-    'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=400&q=70',
-    'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=400&q=70',
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final savedIds = ref.watch(savedEventsProvider).valueOrNull ?? {};
-    final allEventsAsync = ref.watch(publicEventsProvider((search: null, isFree: null)));
+    final allEventsAsync = ref.watch(publicEventsProvider((search: null, isFree: null, isOnline: null, organiserId: null)));
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -68,21 +59,14 @@ class SavedScreen extends ConsumerWidget {
                         )),
                   ),
                 ),
+                // flat list only - no folder/list support yet
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(22, 16, 0, 16),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _FilterChip(
-                              label: 'All', icon: Icons.grid_view_rounded, active: true),
-                          const SizedBox(width: 8),
-                          _FilterChip(label: 'Lists', icon: Icons.folder_outlined),
-                          const SizedBox(width: 8),
-                          _FilterChip(label: '+ New list', icon: Icons.add),
-                        ],
-                      ),
+                    child: _FilterChip(
+                      label: "All",
+                      icon: Icons.grid_view_rounded,
+                      active: true,
                     ),
                   ),
                 ),
@@ -123,7 +107,6 @@ class SavedScreen extends ConsumerWidget {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: _SavedCard(
                             event: saved[i],
-                            imageUrl: _imgs[i % _imgs.length],
                             onUnsave: () =>
                                 ref.read(savedEventsProvider.notifier).toggle(saved[i].id),
                           ),
@@ -173,16 +156,13 @@ class _FilterChip extends StatelessWidget {
 class _SavedCard extends StatelessWidget {
   const _SavedCard({
     required this.event,
-    required this.imageUrl,
     required this.onUnsave,
   });
   final Event event;
-  final String imageUrl;
   final VoidCallback onUnsave;
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('MMM d').format(event.startDate).toUpperCase();
     return GestureDetector(
       onTap: () => context.push(Routes.eventDetail(event.id)),
       child: Container(
@@ -196,15 +176,12 @@ class _SavedCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                CachedNetworkImage(
-                  imageUrl: imageUrl,
+                EventImage(
+                  eventId: event.id,
+                  imageUrl: event.coverImage,
                   width: 110,
                   height: 120,
-                  fit: BoxFit.cover,
-                  placeholder: (_, __) =>
-                      Container(width: 110, height: 120, color: AppColors.low),
-                  errorWidget: (_, __, ___) =>
-                      Container(width: 110, height: 120, color: AppColors.low),
+                  eventTitle: event.title,
                 ),
                 Positioned(
                   top: 8, left: 8,
@@ -214,7 +191,7 @@ class _SavedCard extends StatelessWidget {
                       color: Colors.white.withAlpha(240),
                       borderRadius: BorderRadius.circular(5),
                     ),
-                    child: Text(dateStr,
+                    child: Text(event.dateDisplay,
                         style: const TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 9.5,

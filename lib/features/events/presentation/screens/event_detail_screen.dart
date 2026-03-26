@@ -1,19 +1,17 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sansaar_mobile/core/api/api_client.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/features/events/domain/models/event.dart';
-import 'package:sansaar_mobile/features/events/presentation/providers/events_provider.dart';
-import 'package:sansaar_mobile/features/registration/data/registration_repository.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/app_error_widget.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
-
-const _heroImage = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80';
+import 'package:mobile/core/api/api_client.dart';
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/features/events/domain/models/event.dart';
+import 'package:mobile/features/events/presentation/providers/events_provider.dart';
+import 'package:mobile/features/registration/data/registration_repository.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/app_error_widget.dart';
+import 'package:mobile/shared/widgets/event_image.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
 
 class EventDetailScreen extends ConsumerWidget {
   const EventDetailScreen({super.key, required this.eventId});
@@ -30,7 +28,7 @@ class EventDetailScreen extends ConsumerWidget {
         loading: () => const Scaffold(body: LoadingWidget()),
         error: (e, _) => Scaffold(
           appBar: AppBar(title: const Text('Event')),
-          body: AppErrorWidget(message: e.toString().replaceFirst('Exception: ', '')),
+          body: AppErrorWidget(error: e),
         ),
         data: (event) {
           final dateStr = DateFormat('EEEE, MMMM d, y').format(event.startDate);
@@ -50,11 +48,11 @@ class EventDetailScreen extends ConsumerWidget {
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
-                      CachedNetworkImage(
-                        imageUrl: _heroImage,
+                      EventImage(
+                        eventId: event.id,
+                        imageUrl: event.coverImage,
                         fit: BoxFit.cover,
-                        placeholder: (_, __) => Container(color: AppColors.low),
-                        errorWidget: (_, __, ___) => Container(color: AppColors.deep),
+                        eventTitle: event.title,
                       ),
                       const DecoratedBox(
                         decoration: BoxDecoration(
@@ -75,8 +73,9 @@ class EventDetailScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Eyebrow(
-                              '${DateFormat('MMM d').format(event.startDate).toUpperCase()} · ${event.status.toUpperCase()}',
+                              '${event.dateDisplay} - ${event.typeLabel}',
                               color: AppColors.coral,
+                              dot: false,
                             ),
                             const SizedBox(height: 8),
                             Text(
@@ -124,16 +123,22 @@ class EventDetailScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 22),
 
-                      // info rows
+                      // info rows including tappable organiser link
                       _InfoCard(children: [
                         _InfoRow(icon: Icons.calendar_today_outlined, label: 'Date', value: dateStr),
-                        _InfoRow(icon: Icons.schedule_outlined, label: 'Time', value: '$startTime – $endTime'),
+                        _InfoRow(
+                          icon: Icons.schedule_outlined,
+                          label: 'Time',
+                          value: '$startTime to $endTime',
+                        ),
                         _InfoRow(icon: Icons.place_outlined, label: 'Location', value: event.location),
                         _InfoRow(
                           icon: Icons.people_outline,
                           label: 'Capacity',
                           value: '${event.registeredCount} / ${event.capacity} registered',
                         ),
+                        // tapping organiser row opens the institution screen
+                        _OrganiserRow(event: event),
                       ]),
                       const SizedBox(height: 22),
 
@@ -229,6 +234,58 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
+/// Tappable organiser row that navigates to the institution screen.
+class _OrganiserRow extends StatelessWidget {
+  const _OrganiserRow({required this.event});
+  final Event event;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => context.push(
+        Routes.institutionRoute(
+          name: event.title,
+          organiserId: event.organiserId,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.business_outlined, size: 18, color: AppColors.deep),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MonoLabel('ORGANISER', size: 9.5, color: AppColors.textMuted),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'View organiser',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, size: 16, color: AppColors.navy),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _RegisterButton extends ConsumerStatefulWidget {
   const _RegisterButton({required this.event});
   final Event event;
@@ -240,7 +297,8 @@ class _RegisterButton extends ConsumerStatefulWidget {
 class _RegisterButtonState extends ConsumerState<_RegisterButton> {
   bool _loading = false;
 
-  Future<void> _register() async {
+  /// Free events: register via API, then navigate to tickets.
+  Future<void> _registerFree() async {
     setState(() => _loading = true);
     try {
       final repo = ref.read(
@@ -250,9 +308,12 @@ class _RegisterButtonState extends ConsumerState<_RegisterButton> {
       final isWaitlist = result['waitlisted'] == true;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isWaitlist
-            ? 'Added to waitlist — position ${result['position']}'
+            ? 'Added to waitlist - position ${result['position']}'
             : 'Registered! Check My Tickets for your QR code.'),
       ));
+      if (!isWaitlist) {
+        context.go(Routes.tickets);
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -265,11 +326,16 @@ class _RegisterButtonState extends ConsumerState<_RegisterButton> {
     }
   }
 
+  /// Paid events: push to cart/checkout flow.
+  void _goToCart() {
+    context.push('/checkout/cart?eventId=${widget.event.id}&title=${Uri.encodeComponent(widget.event.title)}');
+  }
+
   @override
   Widget build(BuildContext context) {
     final sold = widget.event.isAtCapacity;
     return GestureDetector(
-      onTap: sold ? null : () => context.push('/checkout/cart?eventId=${widget.event.id}&title=${Uri.encodeComponent(widget.event.title)}'),
+      onTap: sold ? null : (widget.event.isFree ? _registerFree : _goToCart),
       child: Container(
         width: double.infinity,
         height: 56,
@@ -293,7 +359,7 @@ class _RegisterButtonState extends ConsumerState<_RegisterButton> {
               const SizedBox(width: 8),
             ],
             Text(
-              sold ? 'Sold out' : _loading ? 'Registering...' : 'Register · ${widget.event.priceDisplay}',
+              sold ? 'Sold out' : _loading ? 'Registering...' : 'Register - ${widget.event.priceDisplay}',
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
