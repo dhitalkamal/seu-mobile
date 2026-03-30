@@ -735,7 +735,7 @@ class _SessionsSheetState extends ConsumerState<_SessionsSheet> {
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: _sessions.length,
-                separatorBuilder: (_, __) => const Divider(height: 1, color: AppColors.borderColor),
+                separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.borderColor),
                 itemBuilder: (_, i) {
                   final s = _sessions[i];
                   final jti = s['jti'] as String? ?? '';

@@ -119,7 +119,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       ),
       body: eventAsync.when(
         loading: () => const LoadingWidget(),
-        error: (_, __) => _buildBody(context),
+        error: (_, _) => _buildBody(context),
         data: (event) {
           final price = double.tryParse(event.price) ?? 0.0;
           if (_basePrice != price) {
@@ -271,7 +271,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           setState(() => _validatingPromo = true);
                           final notifier = ref.read(checkoutProvider.notifier);
                           final result = await notifier.validatePromo(code);
-                          if (!mounted) return;
+                          if (!context.mounted) return;
                           setState(() {
                             _promo = result;
                             _validatingPromo = false;

@@ -271,13 +271,15 @@ class _SearchResults extends ConsumerWidget {
             loading: () => const LoadingWidget(),
             error: (e, _) => AppErrorWidget(error: e),
             data: (events) {
-              if (events.isEmpty) return Center(
-                child: SerifItalic('No results for "$query".', size: 15, color: AppColors.textMuted),
-              );
+              if (events.isEmpty) {
+                return Center(
+                  child: SerifItalic('No results for "$query".', size: 15, color: AppColors.textMuted),
+                );
+              }
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(22, 0, 22, 100),
                 itemCount: events.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (_, i) => GestureDetector(
                   onTap: () => context.push(Routes.eventDetail(events[i].id)),
                   child: EventCard(event: events[i], index: i),

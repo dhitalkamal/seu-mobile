@@ -506,11 +506,11 @@ class _TicketCard extends ConsumerWidget {
     final user = ref.read(authProvider).valueOrNull;
     Navigator.of(context).push(
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) => _QrFullScreen(
+        pageBuilder: (_, _, _) => _QrFullScreen(
           ticket: ticket,
           userName: user?.fullName ?? "Attendee",
         ),
-        transitionsBuilder: (_, anim, __, child) =>
+        transitionsBuilder: (_, anim, _, child) =>
             FadeTransition(opacity: anim, child: child),
       ),
     );

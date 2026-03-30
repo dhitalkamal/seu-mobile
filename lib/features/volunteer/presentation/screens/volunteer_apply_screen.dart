@@ -215,11 +215,11 @@ class _VolunteerApplyScreenState extends ConsumerState<VolunteerApplyScreen> {
                     availableDays: Map<int, bool>.from(_days),
                     timeSlot: _timeSlot,
                   );
-              if (!mounted) return;
+              if (!context.mounted) return;
               Navigator.pop(context);
               showSuccessToast(context, 'Application submitted! We\'ll notify you within 24 hours.');
             } catch (e) {
-              if (mounted) showErrorToast(context, e);
+              if (context.mounted) showErrorToast(context, e);
             } finally {
               if (mounted) setState(() => _loading = false);
             }

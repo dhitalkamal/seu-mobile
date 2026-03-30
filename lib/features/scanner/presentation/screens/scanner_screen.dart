@@ -149,6 +149,9 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           MobileScanner(controller: _ctrl, onDetect: _onDetect),
           // overlay: darkened corners, bright center
           CustomPaint(painter: _ScanOverlayPainter(), size: Size.infinite),
+          // checking indicator: shown while the API call is in flight
+          if (_isChecking)
+            const Center(child: CircularProgressIndicator(color: Colors.white)),
           // label
           Positioned(
             bottom: 80,

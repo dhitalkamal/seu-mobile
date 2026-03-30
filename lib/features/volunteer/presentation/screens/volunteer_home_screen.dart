@@ -72,7 +72,7 @@ class VolunteerHomeScreen extends ConsumerWidget {
               // global stats computed from real shift data
               shiftsAsync.when(
                 loading: () => const SizedBox.shrink(),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
                 data: (shifts) {
                   final completed = shifts.where((s) => s.status == 'completed').toList();
                   double totalHours = 0;
@@ -113,7 +113,7 @@ class VolunteerHomeScreen extends ConsumerWidget {
               // certification / achievements card
               shiftsAsync.when(
                 loading: () => const SizedBox.shrink(),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
                 data: (shifts) {
                   final completed = shifts.where((s) => s.status == 'completed').length;
                   const goal = 5;
@@ -187,7 +187,7 @@ class VolunteerHomeScreen extends ConsumerWidget {
               // shifts section
               shiftsAsync.when(
                 loading: () => const SizedBox(height: 80, child: LoadingWidget()),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
                 data: (shifts) {
                   final upcoming = shifts.where((s) => s.startTime.isAfter(DateTime.now())).toList();
                   return Column(

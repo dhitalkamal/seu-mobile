@@ -84,8 +84,8 @@ class Routes {
 // ---------------------------------------------------------------------------
 class _RouterNotifier extends ChangeNotifier {
   _RouterNotifier(this._ref) {
-    _ref.listen(authProvider, (_, __) => notifyListeners());
-    _ref.listen(appModeProvider, (_, __) => notifyListeners());
+    _ref.listen(authProvider, (_, _) => notifyListeners());
+    _ref.listen(appModeProvider, (_, _) => notifyListeners());
   }
   final Ref _ref;
 }
@@ -131,13 +131,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: Routes.login, builder: (_, __) => const LoginScreen()),
-      GoRoute(path: Routes.register, builder: (_, __) => const RegisterScreen()),
+      GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: Routes.register, builder: (_, _) => const RegisterScreen()),
       GoRoute(
         path: Routes.verifyEmail,
         builder: (_, state) => VerifyEmailScreen(email: state.extra as String? ?? ''),
       ),
-      GoRoute(path: Routes.forgotPassword, builder: (_, __) => const ForgotPasswordScreen()),
+      GoRoute(path: Routes.forgotPassword, builder: (_, _) => const ForgotPasswordScreen()),
       GoRoute(
         path: Routes.mfa,
         builder: (_, state) => MfaScreen(userId: state.extra as String? ?? ''),
@@ -169,10 +169,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/events/:id',
         builder: (_, state) => EventDetailScreen(eventId: state.pathParameters['id']!),
       ),
-      GoRoute(path: Routes.splash, builder: (_, __) => const SplashScreen()),
-      GoRoute(path: Routes.scanner, builder: (_, __) => const ScannerScreen()),
-      GoRoute(path: Routes.notifications, builder: (_, __) => const NotificationsScreen()),
-      GoRoute(path: Routes.achievements, builder: (_, __) => const AchievementsScreen()),
+      GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
+      GoRoute(path: Routes.scanner, builder: (_, _) => const ScannerScreen()),
+      GoRoute(path: Routes.notifications, builder: (_, _) => const NotificationsScreen()),
+      GoRoute(path: Routes.achievements, builder: (_, _) => const AchievementsScreen()),
       GoRoute(
         path: '${Routes.volunteerApply}/:roleId',
         builder: (_, state) => VolunteerApplyScreen(
@@ -180,7 +180,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           eventId: state.uri.queryParameters['eventId'] ?? '',
         ),
       ),
-      GoRoute(path: Routes.account, builder: (_, __) => const AccountScreen()),
+      GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen()),
       GoRoute(
         path: Routes.institution,
         builder: (_, state) => InstitutionScreen(
@@ -188,7 +188,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           organiserId: state.uri.queryParameters['organiserId'],
         ),
       ),
-      GoRoute(path: Routes.following, builder: (_, __) => const FollowingScreen()),
+      GoRoute(path: Routes.following, builder: (_, _) => const FollowingScreen()),
       GoRoute(
         path: '/checkout/cart',
         builder: (_, state) => CartScreen(
@@ -197,18 +197,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       ShellRoute(
-        builder: (_, __, child) => MainShell(child: child),
+        builder: (_, _, child) => MainShell(child: child),
         routes: [
           // attendee routes
-          GoRoute(path: Routes.home, builder: (_, __) => const HomeScreen()),
-          GoRoute(path: Routes.search, builder: (_, __) => const SearchScreen()),
-          GoRoute(path: Routes.saved, builder: (_, __) => const SavedScreen()),
-          GoRoute(path: Routes.tickets, builder: (_, __) => const TicketsScreen()),
+          GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen()),
+          GoRoute(path: Routes.search, builder: (_, _) => const SearchScreen()),
+          GoRoute(path: Routes.saved, builder: (_, _) => const SavedScreen()),
+          GoRoute(path: Routes.tickets, builder: (_, _) => const TicketsScreen()),
           // volunteer routes
-          GoRoute(path: Routes.volunteerHome, builder: (_, __) => const VolunteerHomeScreen()),
-          GoRoute(path: Routes.volunteerTraining, builder: (_, __) => const VolunteerTrainingScreen()),
+          GoRoute(path: Routes.volunteerHome, builder: (_, _) => const VolunteerHomeScreen()),
+          GoRoute(path: Routes.volunteerTraining, builder: (_, _) => const VolunteerTrainingScreen()),
           // shared
-          GoRoute(path: Routes.profile, builder: (_, __) => const ProfileScreen()),
+          GoRoute(path: Routes.profile, builder: (_, _) => const ProfileScreen()),
         ],
       ),
     ],

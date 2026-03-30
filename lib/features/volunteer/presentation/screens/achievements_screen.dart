@@ -1,24 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/features/volunteer/domain/models/volunteer_shift.dart';
+import 'package:mobile/features/volunteer/presentation/providers/volunteer_provider.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
 
-class AchievementsScreen extends StatelessWidget {
+class AchievementsScreen extends ConsumerWidget {
   const AchievementsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    const earned = [
-      _Badge(name: 'First shift', date: 'MAR 2025', icon: Icons.flag_outlined, color: AppColors.lavender, done: true),
-      _Badge(name: '10 events', date: 'AUG 2025', icon: Icons.celebration_outlined, color: AppColors.peach, done: true),
-      _Badge(name: 'Stage Master', date: 'OCT 2025', icon: Icons.theater_comedy_outlined, color: AppColors.softCoral, done: true),
-      _Badge(name: '4.9★ club', date: 'JAN 2026', icon: Icons.star_outline, color: AppColors.mint, done: true),
-    ];
-    const inProgress = [
-      _Badge(name: '100 hours', date: '68 / 100', icon: Icons.timer_outlined, color: AppColors.lavender, done: false, progress: 0.68),
-      _Badge(name: 'Polyglot', date: '3 langs', icon: Icons.translate_outlined, color: AppColors.peach, done: false, progress: 0.33),
-      _Badge(name: 'Mentor', date: '5 newbies', icon: Icons.school_outlined, color: AppColors.mint, done: false, progress: 0.20),
-      _Badge(name: 'Patron 5×', date: '5 events', icon: Icons.workspace_premium_outlined, color: AppColors.softCoral, done: false, progress: 0.60),
-    ];
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shiftsAsync = ref.watch(myShiftsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -26,57 +19,180 @@ class AchievementsScreen extends StatelessWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         leading: const BackButton(color: AppColors.navy),
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Achievements', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-            MonoLabel('4 EARNED · 4 IN PROGRESS', size: 9, color: AppColors.textMuted, tracking: 0.8),
-          ],
+        title: const Text(
+          'Achievements',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-        children: [
-          // impact hero
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.gold, Color(0xFFF3C476)],
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  right: -10,
-                  top: -10,
-                  child: Icon(Icons.workspace_premium, size: 120, color: Colors.white.withAlpha(46)),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const MonoLabel('● YOUR IMPACT', size: 10, color: Colors.white70, tracking: 1.0),
-                    const SizedBox(height: 10),
-                    const Text(
-                      '42 hours given.',
-                      style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.8),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Across 8 events at 3 institutions. Top 12% of all volunteers.',
-                      style: TextStyle(fontSize: 13, color: Color(0xCCFFFFFF), height: 1.4),
-                    ),
-                  ],
-                ),
-              ],
+      body: shiftsAsync.when(
+        loading: () => const LoadingWidget(),
+        error: (_, _) => const Center(
+          child: Padding(
+            padding: EdgeInsets.all(40),
+            child: SerifItalic(
+              'Unable to load your achievements right now.',
+              size: 14,
+              color: AppColors.textMuted,
             ),
           ),
-          const SizedBox(height: 24),
+        ),
+        data: (shifts) => _AchievementsBody(shifts: shifts),
+      ),
+    );
+  }
+}
 
-          const Eyebrow('EARNED · 4', color: AppColors.success),
+class _AchievementsBody extends StatelessWidget {
+  const _AchievementsBody({required this.shifts});
+  final List<VolunteerShift> shifts;
+
+  @override
+  Widget build(BuildContext context) {
+    final completed = shifts.where((s) => s.status == 'completed').toList();
+    double totalHours = 0;
+    for (final s in completed) {
+      totalHours += s.endTime.difference(s.startTime).inMinutes / 60;
+    }
+    final uniqueEvents = completed.map((s) => s.eventId).toSet().length;
+
+    // Build milestone badges from real data
+    final earned = <_Badge>[];
+    final inProgress = <_Badge>[];
+
+    // First shift badge
+    if (completed.isNotEmpty) {
+      earned.add(_Badge(
+        name: 'First Shift',
+        detail: 'Completed',
+        icon: Icons.flag_outlined,
+        color: AppColors.lavender,
+        done: true,
+      ));
+    } else {
+      inProgress.add(_Badge(
+        name: 'First Shift',
+        detail: '0 / 1',
+        icon: Icons.flag_outlined,
+        color: AppColors.lavender,
+        done: false,
+        progress: 0.0,
+      ));
+    }
+
+    // 5 shifts milestone
+    if (completed.length >= 5) {
+      earned.add(_Badge(
+        name: '5 Shifts',
+        detail: 'Certified',
+        icon: Icons.workspace_premium_outlined,
+        color: AppColors.mint,
+        done: true,
+      ));
+    } else {
+      inProgress.add(_Badge(
+        name: '5 Shifts',
+        detail: '${completed.length} / 5',
+        icon: Icons.workspace_premium_outlined,
+        color: AppColors.mint,
+        done: false,
+        progress: (completed.length / 5).clamp(0.0, 1.0),
+      ));
+    }
+
+    // 10 events milestone
+    if (uniqueEvents >= 10) {
+      earned.add(_Badge(
+        name: '10 Events',
+        detail: '$uniqueEvents events',
+        icon: Icons.celebration_outlined,
+        color: AppColors.peach,
+        done: true,
+      ));
+    } else {
+      inProgress.add(_Badge(
+        name: '10 Events',
+        detail: '$uniqueEvents / 10',
+        icon: Icons.celebration_outlined,
+        color: AppColors.peach,
+        done: false,
+        progress: (uniqueEvents / 10).clamp(0.0, 1.0),
+      ));
+    }
+
+    // 100 hours milestone
+    if (totalHours >= 100) {
+      earned.add(_Badge(
+        name: '100 Hours',
+        detail: '${totalHours.toStringAsFixed(0)}h',
+        icon: Icons.timer_outlined,
+        color: AppColors.softCoral,
+        done: true,
+      ));
+    } else {
+      inProgress.add(_Badge(
+        name: '100 Hours',
+        detail: '${totalHours.toStringAsFixed(0)} / 100h',
+        icon: Icons.timer_outlined,
+        color: AppColors.softCoral,
+        done: false,
+        progress: (totalHours / 100).clamp(0.0, 1.0),
+      ));
+    }
+
+    final hoursStr = totalHours >= 1
+        ? '${totalHours.toStringAsFixed(0)} hours given.'
+        : 'Your journey begins here.';
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+      children: [
+        // impact hero
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.gold, Color(0xFFF3C476)],
+            ),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -10,
+                top: -10,
+                child: Icon(Icons.workspace_premium, size: 120, color: Colors.white.withAlpha(46)),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const MonoLabel('● YOUR IMPACT', size: 10, color: Colors.white70, tracking: 1.0),
+                  const SizedBox(height: 10),
+                  Text(
+                    hoursStr,
+                    style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.8),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    completed.isEmpty
+                        ? 'Complete volunteer shifts to start earning achievements.'
+                        : 'Across $uniqueEvents event${uniqueEvents == 1 ? '' : 's'} · ${completed.length} shift${completed.length == 1 ? '' : 's'} completed.',
+                    style: const TextStyle(fontSize: 13, color: Color(0xCCFFFFFF), height: 1.4),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        if (earned.isNotEmpty) ...[
+          Eyebrow('EARNED · ${earned.length}', color: AppColors.success),
           const SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 2,
@@ -88,8 +204,10 @@ class AchievementsScreen extends StatelessWidget {
             children: earned.map((b) => _BadgeCard(badge: b)).toList(),
           ),
           const SizedBox(height: 22),
+        ],
 
-          const Eyebrow('IN PROGRESS · 4', color: AppColors.textMuted),
+        if (inProgress.isNotEmpty) ...[
+          Eyebrow('IN PROGRESS · ${inProgress.length}', color: AppColors.textMuted),
           const SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 2,
@@ -101,15 +219,22 @@ class AchievementsScreen extends StatelessWidget {
             children: inProgress.map((b) => _BadgeCard(badge: b)).toList(),
           ),
         ],
-      ),
+      ],
     );
   }
 }
 
 class _Badge {
-  const _Badge({required this.name, required this.date, required this.icon, required this.color, required this.done, this.progress});
+  const _Badge({
+    required this.name,
+    required this.detail,
+    required this.icon,
+    required this.color,
+    required this.done,
+    this.progress,
+  });
   final String name;
-  final String date;
+  final String detail;
   final IconData icon;
   final Color color;
   final bool done;
@@ -141,7 +266,7 @@ class _BadgeCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: badge.done ? badge.color : AppColors.low,
                   shape: BoxShape.circle,
-                  border: badge.done ? null : Border.all(color: AppColors.borderColor, width: 2, style: BorderStyle.solid),
+                  border: badge.done ? null : Border.all(color: AppColors.borderColor, width: 2),
                 ),
                 child: Icon(badge.icon, size: 28, color: badge.done ? AppColors.deep : AppColors.textMuted),
               ),
@@ -152,16 +277,24 @@ class _BadgeCard extends StatelessWidget {
                   child: Container(
                     width: 22,
                     height: 22,
-                    decoration: BoxDecoration(color: AppColors.success, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                    decoration: BoxDecoration(
+                      color: AppColors.success,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
                     child: const Icon(Icons.check, size: 13, color: Colors.white),
                   ),
                 ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(badge.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary), textAlign: TextAlign.center),
+          Text(
+            badge.name,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 3),
-          MonoLabel(badge.date.toUpperCase(), size: 9.5, color: AppColors.textMuted, tracking: 0.5),
+          MonoLabel(badge.detail.toUpperCase(), size: 9.5, color: AppColors.textMuted, tracking: 0.5),
           if (!badge.done && badge.progress != null) ...[
             const SizedBox(height: 8),
             ClipRRect(

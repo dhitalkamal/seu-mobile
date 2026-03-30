@@ -144,7 +144,7 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
                 const SizedBox(height: 12),
                 statsAsync.when(
                   loading: () => const SizedBox(height: 80, child: LoadingWidget()),
-                  error: (_, __) => Container(
+                  error: (_, _) => Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
