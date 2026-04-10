@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sansaar_mobile/features/notifications/data/notifications_repository.dart';
-import 'package:sansaar_mobile/features/notifications/domain/models/notification_item.dart';
-import 'package:sansaar_mobile/features/notifications/presentation/providers/notifications_provider.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/app_error_widget.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
+import 'package:mobile/features/notifications/data/notifications_repository.dart';
+import 'package:mobile/features/notifications/domain/models/notification_item.dart';
+import 'package:mobile/features/notifications/presentation/providers/notifications_provider.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/app_error_widget.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -29,7 +29,7 @@ class NotificationsScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 16),
             child: notifAsync.when(
               loading: () => const SizedBox.shrink(),
-              error: (_, __) => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
               data: (notifs) {
                 if (notifs.isEmpty) return const SizedBox.shrink();
                 return GestureDetector(
@@ -59,7 +59,7 @@ class NotificationsScreen extends ConsumerWidget {
       body: notifAsync.when(
         loading: () => const LoadingWidget(),
         error: (e, _) => AppErrorWidget(
-          message: e.toString().replaceFirst('Exception: ', ''),
+          error: e,
           onRetry: () => ref.invalidate(notificationsProvider),
         ),
         data: (notifs) {

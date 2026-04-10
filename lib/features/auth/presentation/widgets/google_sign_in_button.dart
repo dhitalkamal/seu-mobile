@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:sansaar_mobile/core/env/env.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
+import 'package:mobile/core/env/env.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
 
 /// Tappable Google sign-in button that returns a server auth code / ID token.
 class GoogleSignInButton extends StatefulWidget {
@@ -56,7 +56,7 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
                 height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.navy),
               )
-            : Image.asset('assets/google_logo.png', width: 18, height: 18, errorBuilder: (_, __, ___) {
+            : Image.asset('assets/google_logo.png', width: 18, height: 18, errorBuilder: (_, _, _) {
                 return const Icon(Icons.g_mobiledata, size: 22, color: Colors.red);
               }),
         label: const Text(

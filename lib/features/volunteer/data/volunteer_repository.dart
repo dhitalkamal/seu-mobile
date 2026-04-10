@@ -59,7 +59,7 @@ class VolunteerRepository {
           'name': name,
           'description': description,
           'capacity': capacity,
-          if (organizationId != null) 'organization_id': organizationId,
+          'organization_id': ?organizationId,
         },
       );
       return VolunteerRole.fromJson(res.data['data'] as Map<String, dynamic>);

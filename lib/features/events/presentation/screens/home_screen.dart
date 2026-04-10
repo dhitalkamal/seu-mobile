@@ -115,7 +115,7 @@ class HomeScreen extends ConsumerWidget {
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
                       itemCount: events.length - 1,
-                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
                       itemBuilder: (_, i) => _HorizontalCard(event: events[i + 1]),
                     ),
                   ),

@@ -77,13 +77,6 @@ class _VolunteerTabBar extends StatelessWidget {
   const _VolunteerTabBar({required this.context});
   final BuildContext context;
 
-  static const _tabs = [
-    Routes.volunteerHome,
-    Routes.scanner,
-    Routes.volunteerTraining,
-    Routes.profile,
-  ];
-
   int _indexFor(BuildContext ctx) {
     final loc = GoRouterState.of(ctx).matchedLocation;
     return [

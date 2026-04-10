@@ -144,7 +144,7 @@ class InstitutionScreen extends ConsumerWidget {
               loading: () => const SliverToBoxAdapter(
                 child: Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(strokeWidth: 2))),
               ),
-              error: (_, __) => const SliverToBoxAdapter(
+              error: (_, _) => const SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 22),
                   child: Text('Could not load events.', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
