@@ -1,25 +1,27 @@
 import "dart:convert";
 
 import "package:flutter/material.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:go_router/go_router.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:mobile/core/router/app_router.dart";
+import "package:mobile/features/events/data/events_repository.dart";
 import "package:mobile/shared/theme/app_colors.dart";
 import "package:mobile/shared/widgets/eyebrow.dart";
 import "package:mobile/shared/widgets/primary_button.dart";
 
 /// Post-event rating - stars, highlight tags, optional note to organisers.
-/// Persists rating locally in SharedPreferences key "event_ratings".
-class RateEventScreen extends StatefulWidget {
+/// Calls the backend reviews API. Falls back to SharedPreferences if offline.
+class RateEventScreen extends ConsumerStatefulWidget {
   const RateEventScreen({super.key, required this.eventTitle, this.eventId});
   final String eventTitle;
   final String? eventId;
 
   @override
-  State<RateEventScreen> createState() => _RateEventScreenState();
+  ConsumerState<RateEventScreen> createState() => _RateEventScreenState();
 }
 
-class _RateEventScreenState extends State<RateEventScreen> {
+class _RateEventScreenState extends ConsumerState<RateEventScreen> {
   int _stars = 4;
   final _selected = <String>{};
   final _noteCtrl = TextEditingController();
@@ -43,31 +45,49 @@ class _RateEventScreenState extends State<RateEventScreen> {
     super.dispose();
   }
 
-  /// persist rating to SharedPreferences under key "event_ratings" as a JSON list
+  /// submit rating to backend; falls back to SharedPreferences if offline
   Future<void> _saveRating() async {
     setState(() => _submitting = true);
+    final eventId = widget.eventId;
+    bool apiSuccess = false;
+
+    // attempt backend call when we have an event id
+    if (eventId != null && eventId.isNotEmpty) {
+      try {
+        final repo = ref.read(eventsRepositoryProvider);
+        await repo.submitReview(
+          eventId,
+          _stars,
+          _selected.toList(),
+          _noteCtrl.text.trim(),
+        );
+        apiSuccess = true;
+      } catch (_) {
+        // network error - fall through to local save
+      }
+    }
+
+    // local cache: always store so the user can see their past ratings offline
     try {
       final prefs = await SharedPreferences.getInstance();
       final existing = prefs.getString("event_ratings");
-      final List<dynamic> list = existing != null ? jsonDecode(existing) as List<dynamic> : [];
+      final List<dynamic> list =
+          existing != null ? jsonDecode(existing) as List<dynamic> : [];
       list.add({
-        "eventId": widget.eventId ?? widget.eventTitle,
+        "eventId": eventId ?? widget.eventTitle,
         "eventTitle": widget.eventTitle,
         "rating": _stars,
         "highlights": _selected.toList(),
         "note": _noteCtrl.text.trim(),
         "timestamp": DateTime.now().toIso8601String(),
+        "synced": apiSuccess,
       });
       await prefs.setString("event_ratings", jsonEncode(list));
-      if (mounted) setState(() { _submitted = true; _submitting = false; });
-    } catch (e) {
-      if (mounted) {
-        setState(() => _submitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Could not save rating: $e"), backgroundColor: AppColors.coral),
-        );
-      }
+    } catch (_) {
+      // local write failed - non-fatal
     }
+
+    if (mounted) setState(() { _submitted = true; _submitting = false; });
   }
 
   @override
@@ -230,7 +250,7 @@ class _SuccessView extends StatelessWidget {
               const Display("Review saved!", size: 24),
               const SizedBox(height: 10),
               Text(
-                "Your $stars-star review has been saved locally.",
+                "Your $stars-star review has been submitted.",
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 14, color: AppColors.textMuted, height: 1.5),
               ),

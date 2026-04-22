@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:io";
 import "dart:ui";
 
 import "package:flutter/material.dart";
@@ -529,6 +530,57 @@ class _QrFullScreen extends ConsumerStatefulWidget {
 class _QrFullScreenState extends ConsumerState<_QrFullScreen> {
   bool _appleLoading = false;
   bool _googleLoading = false;
+  bool _pdfLoading = false;
+
+  /// download the PDF ticket and save it to the device's temp directory,
+  /// then open it via url_launcher so the OS handles it (share sheet / viewer)
+  Future<void> _downloadPdf() async {
+    setState(() => _pdfLoading = true);
+    try {
+      final bytes = await ref
+          .read(registrationRepositoryProvider)
+          .downloadTicketPdf(widget.ticket.registration.id);
+
+      // write to a predictable temp path
+      final tmpDir = Directory.systemTemp;
+      final file = File(
+        '${tmpDir.path}/ticket_${widget.ticket.registration.id}.pdf',
+      );
+      await file.writeAsBytes(bytes);
+
+      final uri = Uri.file(file.path);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("PDF saved to ${file.path}"),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: AppColors.coral,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Could not download PDF: $e"),
+            backgroundColor: AppColors.coral,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pdfLoading = false);
+    }
+  }
 
   Future<void> _fetchPass(String passType) async {
     setState(() {
@@ -947,6 +999,50 @@ class _QrFullScreenState extends ConsumerState<_QrFullScreen> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+                    // download PDF ticket
+                    GestureDetector(
+                      onTap: _pdfLoading ? null : _downloadPdf,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withAlpha(20),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white.withAlpha(30)),
+                        ),
+                        child: _pdfLoading
+                            ? const Center(
+                                child: SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              )
+                            : const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.picture_as_pdf_outlined,
+                                    size: 18,
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    "Download PDF",
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Row(
