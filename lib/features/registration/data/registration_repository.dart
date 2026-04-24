@@ -1,8 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sansaar_mobile/core/api/api_client.dart';
-import 'package:sansaar_mobile/core/error/api_exception.dart';
-import 'package:sansaar_mobile/features/registration/domain/models/registration.dart';
+import 'package:mobile/core/api/api_client.dart';
+import 'package:mobile/features/registration/domain/models/registration.dart';
+import 'package:mobile/features/registration/domain/models/wallet_pass.dart';
 
 final registrationRepositoryProvider = Provider<RegistrationRepository>(
   (ref) => RegistrationRepository(ref.read(apiClientProvider)),
@@ -17,7 +19,9 @@ class RegistrationRepository {
     try {
       final res = await _dio.get('/participation/api/v1/registrations/');
       final raw = (res.data['data'] as List?) ?? [];
-      return raw.map((e) => Registration.fromJson(e as Map<String, dynamic>)).toList();
+      return raw
+          .map((e) => Registration.fromJson(e as Map<String, dynamic>))
+          .toList();
     } on DioException catch (e) {
       throwApiException(e);
     }
@@ -32,7 +36,10 @@ class RegistrationRepository {
     try {
       final body = <String, dynamic>{'event_id': eventId, 'quantity': quantity};
       if (notes != null && notes.isNotEmpty) body['notes'] = notes;
-      final res = await _dio.post('/participation/api/v1/registrations/', data: body);
+      final res = await _dio.post(
+        '/participation/api/v1/registrations/',
+        data: body,
+      );
       return res.data['data'] as Map<String, dynamic>;
     } on DioException catch (e) {
       throwApiException(e);
@@ -63,6 +70,36 @@ class RegistrationRepository {
         data: {'registration_code': registrationCode, 'method': method},
       );
       return res.data['data'] as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
+
+  /// Fetch a wallet pass for a confirmed registration.
+  ///
+  /// [passType] must be either 'apple' or 'google'.
+  Future<WalletPass> getWalletPass({
+    required String registrationId,
+    required String passType,
+  }) async {
+    try {
+      final res = await _dio.get(
+        '/participation/api/v1/registrations/$registrationId/wallet/$passType/',
+      );
+      return WalletPass.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
+
+  /// Download the PDF ticket for a registration. Returns raw bytes.
+  Future<Uint8List> downloadTicketPdf(String registrationId) async {
+    try {
+      final r = await _dio.get(
+        '/participation/api/v1/registrations/$registrationId/ticket-pdf/',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return Uint8List.fromList(r.data as List<int>);
     } on DioException catch (e) {
       throwApiException(e);
     }

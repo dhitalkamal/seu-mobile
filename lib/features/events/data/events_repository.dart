@@ -47,4 +47,25 @@ class EventsRepository {
       throwApiException(e);
     }
   }
+
+  /// Submit a post-event review. [highlights] are tag strings like "Speakers", "Venue".
+  Future<void> submitReview(
+    String eventId,
+    int rating,
+    List<String> highlights,
+    String note,
+  ) async {
+    try {
+      await _dio.post(
+        '/event/api/v1/events/$eventId/reviews/',
+        data: {
+          'rating': rating,
+          'highlights': highlights,
+          'note': note,
+        },
+      );
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
 }
