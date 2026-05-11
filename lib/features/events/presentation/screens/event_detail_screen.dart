@@ -11,6 +11,7 @@ import 'package:mobile/shared/theme/app_colors.dart';
 import 'package:mobile/shared/widgets/app_error_widget.dart';
 import 'package:mobile/shared/widgets/event_image.dart';
 import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/event_map.dart';
 import 'package:mobile/shared/widgets/loading_widget.dart';
 
 class EventDetailScreen extends ConsumerWidget {
@@ -141,6 +142,18 @@ class EventDetailScreen extends ConsumerWidget {
                         _OrganiserRow(event: event),
                       ]),
                       const SizedBox(height: 22),
+
+                      // map - only shown when the event has pinned coordinates
+                      if (event.latitude != null && event.longitude != null) ...[
+                        const Eyebrow('LOCATION MAP', color: AppColors.textMuted, dot: false),
+                        const SizedBox(height: 10),
+                        EventMap(
+                          latitude: event.latitude!,
+                          longitude: event.longitude!,
+                          title: event.title,
+                        ),
+                        const SizedBox(height: 22),
+                      ],
 
                       // about section
                       const Eyebrow('ABOUT THIS EVENT', color: AppColors.textMuted, dot: false),

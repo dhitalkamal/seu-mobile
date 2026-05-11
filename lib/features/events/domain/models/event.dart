@@ -23,6 +23,8 @@ class Event {
     this.onlineUrl,
     this.categoryId,
     this.tagIds = const [],
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -45,6 +47,9 @@ class Event {
   final String? onlineUrl;
   final String? categoryId;
   final List<String> tagIds;
+  // geographic coordinates - null when the event has no pinned location
+  final double? latitude;
+  final double? longitude;
 
   int get spotsLeft => capacity - registeredCount;
   bool get isAtCapacity => registeredCount >= capacity;
@@ -109,5 +114,7 @@ class Event {
         onlineUrl: json['online_url'] as String?,
         categoryId: json['category_id'] as String?,
         tagIds: (json['tag_ids'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+        latitude: (json['latitude'] as num?)?.toDouble(),
+        longitude: (json['longitude'] as num?)?.toDouble(),
       );
 }
