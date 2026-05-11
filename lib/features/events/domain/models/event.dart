@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// A single event on the Sansaar platform.
 class Event {
   const Event({
@@ -16,6 +18,11 @@ class Event {
     required this.price,
     required this.createdAt,
     this.deletedAt,
+    this.coverImage,
+    this.isOnline = false,
+    this.onlineUrl,
+    this.categoryId,
+    this.tagIds = const [],
   });
 
   final String id;
@@ -33,12 +40,53 @@ class Event {
   final String price;
   final String createdAt;
   final String? deletedAt;
+  final String? coverImage;
+  final bool isOnline;
+  final String? onlineUrl;
+  final String? categoryId;
+  final List<String> tagIds;
 
   int get spotsLeft => capacity - registeredCount;
   bool get isAtCapacity => registeredCount >= capacity;
   bool get isPublished => status == 'published';
 
   String get priceDisplay => isFree ? 'Free' : 'NPR ${double.tryParse(price)?.toStringAsFixed(0) ?? price}';
+
+  /// Human-readable date like "Oct 12" or "Oct 12 · 9:00 AM"
+  String get dateDisplay {
+    final fmt = DateFormat('MMM d');
+    return fmt.format(startDate).toUpperCase();
+  }
+
+  String get dateTimeDisplay {
+    final fmt = DateFormat('MMM d · h:mm a');
+    return fmt.format(startDate);
+  }
+
+  /// "IN 3 DAYS", "TODAY", "YESTERDAY", "2 DAYS AGO", etc.
+  String get countdownDisplay {
+    final now = DateTime.now();
+    final diff = startDate.difference(now).inDays;
+    if (diff > 1) return 'IN $diff DAYS';
+    if (diff == 1) return 'TOMORROW';
+    if (diff == 0) return 'TODAY';
+    if (diff == -1) return 'YESTERDAY';
+    return '${diff.abs()} DAYS AGO';
+  }
+
+  /// Derive a short type label from the title (e.g. "SUMMIT", "GALA", "EVENT")
+  String get typeLabel {
+    final lower = title.toLowerCase();
+    if (lower.contains('summit')) return 'SUMMIT';
+    if (lower.contains('gala')) return 'GALA';
+    if (lower.contains('workshop')) return 'WORKSHOP';
+    if (lower.contains('lecture')) return 'LECTURE';
+    if (lower.contains('symposium')) return 'SYMPOSIUM';
+    if (lower.contains('conference')) return 'CONFERENCE';
+    if (lower.contains('seminar')) return 'SEMINAR';
+    if (lower.contains('meetup')) return 'MEETUP';
+    return 'EVENT';
+  }
 
   factory Event.fromJson(Map<String, dynamic> json) => Event(
         id: json['id'] as String,
@@ -56,5 +104,10 @@ class Event {
         price: json['price'] as String,
         createdAt: json['created_at'] as String,
         deletedAt: json['deleted_at'] as String?,
+        coverImage: json['cover_image'] as String?,
+        isOnline: json['is_online'] as bool? ?? false,
+        onlineUrl: json['online_url'] as String?,
+        categoryId: json['category_id'] as String?,
+        tagIds: (json['tag_ids'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       );
 }

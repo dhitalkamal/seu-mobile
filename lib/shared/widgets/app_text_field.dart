@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
 
-/// Standard text input with label, optional suffix icon, and error display.
+/// SEU-design ghost-border input field.
+/// Matches the web's SeuField: JetBrains Mono uppercase label above,
+/// Manrope body input, border snaps to primary on focus.
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
@@ -40,6 +43,7 @@ class AppTextField extends StatefulWidget {
 
 class _AppTextFieldState extends State<AppTextField> {
   late bool _obscured;
+  final _focusNode = FocusNode();
 
   @override
   void initState() {
@@ -48,38 +52,96 @@ class _AppTextFieldState extends State<AppTextField> {
   }
 
   @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return TextFormField(
-      controller: widget.controller,
-      obscureText: _obscured,
-      keyboardType: widget.keyboardType,
-      validator: widget.validator,
-      textInputAction: widget.textInputAction,
-      onFieldSubmitted: widget.onFieldSubmitted,
-      enabled: widget.enabled,
-      autofocus: widget.autofocus,
-      maxLines: widget.obscure ? 1 : widget.maxLines,
-      minLines: widget.minLines,
-      style: const TextStyle(
-        fontSize: 15,
-        color: AppColors.textPrimary,
-        fontFamily: 'Manrope',
-      ),
-      decoration: InputDecoration(
-        labelText: widget.label,
-        hintText: widget.hint,
-        prefixIcon: widget.prefixIcon,
-        suffixIcon: widget.obscure
-            ? IconButton(
-                icon: Icon(
-                  _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                  color: AppColors.textMuted,
-                  size: 20,
-                ),
-                onPressed: () => setState(() => _obscured = !_obscured),
-              )
-            : null,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // * JetBrains Mono uppercase label — matches web's SeuField
+        Text(
+          widget.label.toUpperCase(),
+          style: GoogleFonts.jetBrainsMono(
+            fontSize: 10,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 1.0,
+            color: AppColors.textMuted,
+          ),
+        ),
+        const SizedBox(height: 6),
+
+        // * Input container
+        TextFormField(
+          controller: widget.controller,
+          focusNode: _focusNode,
+          obscureText: _obscured,
+          keyboardType: widget.keyboardType,
+          validator: widget.validator,
+          textInputAction: widget.textInputAction,
+          onFieldSubmitted: widget.onFieldSubmitted,
+          enabled: widget.enabled,
+          autofocus: widget.autofocus,
+          maxLines: widget.obscure ? 1 : widget.maxLines,
+          minLines: widget.minLines,
+          style: const TextStyle(
+            fontSize: 14,
+            color: AppColors.textPrimary,
+            fontFamily: 'Manrope',
+          ),
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            hintStyle: const TextStyle(
+              color: AppColors.textHint,
+              fontSize: 14,
+              fontFamily: 'Manrope',
+            ),
+            prefixIcon: widget.prefixIcon,
+            suffixIcon: widget.obscure
+                ? IconButton(
+                    icon: Icon(
+                      _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      color: AppColors.textMuted,
+                      size: 20,
+                    ),
+                    onPressed: () => setState(() => _obscured = !_obscured),
+                  )
+                : null,
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: AppColors.textMuted.withAlpha(50)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: AppColors.textMuted.withAlpha(50)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.navy, width: 1.5),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.coral),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.coral, width: 1.5),
+            ),
+            errorStyle: const TextStyle(
+              fontSize: 12,
+              color: AppColors.coral,
+              fontFamily: 'Manrope',
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

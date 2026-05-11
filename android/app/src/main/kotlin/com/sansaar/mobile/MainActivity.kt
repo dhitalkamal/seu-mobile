@@ -1,4 +1,4 @@
-package com.sansaar.sansaar_mobile
+package com.sansaar.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

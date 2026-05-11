@@ -1,7 +1,8 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sansaar_mobile/core/api/api_client.dart';
-import 'package:sansaar_mobile/features/notifications/domain/models/notification_item.dart';
+import 'package:mobile/core/api/api_client.dart';
+import 'package:mobile/features/notifications/domain/models/notification_item.dart';
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>(
   (ref) => NotificationsRepository(ref.read(apiClientProvider)),
@@ -44,6 +45,19 @@ class NotificationsRepository {
       await _dio.post('/notification/api/v1/notifications/mark-all-read/');
     } on DioException catch (e) {
       throwApiException(e);
+    }
+  }
+
+  /// Register an FCM device token with the notification service.
+  Future<void> registerDeviceToken(String token, String platform) async {
+    try {
+      await _dio.post(
+        '/notification/api/v1/device-tokens/',
+        data: {'token': token, 'platform': platform},
+      );
+    } on DioException catch (_) {
+      // swallow — token registration is best-effort
+      debugPrint('[FCM] device-token registration failed');
     }
   }
 }

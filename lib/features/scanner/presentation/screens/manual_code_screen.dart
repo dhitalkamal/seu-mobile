@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sansaar_mobile/features/registration/data/registration_repository.dart';
-import 'package:sansaar_mobile/features/scanner/presentation/screens/scan_success_screen.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/features/registration/data/registration_repository.dart';
+import 'package:mobile/features/scanner/presentation/screens/scan_success_screen.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
 
 /// Manual code entry - 8-character fallback when QR can't be scanned.
 class ManualCodeScreen extends ConsumerStatefulWidget {

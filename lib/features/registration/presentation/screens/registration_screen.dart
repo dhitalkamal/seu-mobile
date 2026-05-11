@@ -73,16 +73,20 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
 
       final code = result['registration_code'] as String? ?? '';
       final id = result['id'] as String? ?? '';
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ConfirmationScreen(
-          eventTitle: widget.eventTitle,
-          registrationCode: code,
-          orderId: id,
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ConfirmationScreen(
+            eventTitle: widget.eventTitle,
+            registrationCode: code,
+            orderId: id,
+          ),
         ),
-      ));
+      );
     } catch (e) {
       if (mounted) {
-        setState(() => _errorMessage = e.toString().replaceFirst('Exception: ', ''));
+        setState(
+          () => _errorMessage = e.toString().replaceFirst('Exception: ', ''),
+        );
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -94,7 +98,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Added to waitlist', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: const Text(
+          'Added to waitlist',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
         content: Text(
           'The event is at capacity. You are number $position on the waitlist. '
           'We will notify you if a spot opens up.',
@@ -187,7 +194,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                       const SizedBox(height: 4),
                       Text(
                         event.location,
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.textMuted,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       const Divider(height: 1, color: AppColors.borderColor),
@@ -245,7 +255,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 ),
                 const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(12),
@@ -256,7 +269,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                     children: [
                       const Text(
                         'Quantity',
-                        style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                       Row(
                         children: [
@@ -270,9 +286,15 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                               decoration: BoxDecoration(
                                 color: AppColors.low,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppColors.borderColor),
+                                border: Border.all(
+                                  color: AppColors.borderColor,
+                                ),
                               ),
-                              child: const Icon(Icons.remove, size: 16, color: AppColors.textSecondary),
+                              child: const Icon(
+                                Icons.remove,
+                                size: 16,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                           ),
                           Padding(
@@ -297,7 +319,11 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                 color: AppColors.deep,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.add, size: 16, color: Colors.white),
+                              child: const Icon(
+                                Icons.add,
+                                size: 16,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ],
@@ -326,10 +352,16 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                   child: TextField(
                     controller: _notesCtrl,
                     maxLines: 3,
-                    style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textPrimary,
+                    ),
                     decoration: const InputDecoration(
                       hintText: 'Dietary requirements, accessibility needs...',
-                      hintStyle: TextStyle(color: AppColors.textHint, fontSize: 13),
+                      hintStyle: TextStyle(
+                        color: AppColors.textHint,
+                        fontSize: 13,
+                      ),
                       contentPadding: EdgeInsets.all(14),
                       border: InputBorder.none,
                     ),
@@ -339,7 +371,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 if (_errorMessage != null) ...[
                   const SizedBox(height: 14),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.coral.withAlpha(20),
                       borderRadius: BorderRadius.circular(10),
@@ -347,12 +382,19 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline, size: 16, color: AppColors.coral),
+                        const Icon(
+                          Icons.error_outline,
+                          size: 16,
+                          color: AppColors.coral,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _errorMessage!,
-                            style: const TextStyle(fontSize: 13, color: AppColors.coral),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.coral,
+                            ),
                           ),
                         ),
                       ],
@@ -366,12 +408,23 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
 
         // sticky bottom submit
         Padding(
-          padding: EdgeInsets.fromLTRB(22, 12, 22, MediaQuery.of(context).padding.bottom + 16),
+          padding: EdgeInsets.fromLTRB(
+            22,
+            12,
+            22,
+            MediaQuery.of(context).padding.bottom + 16,
+          ),
           child: PrimaryButton(
-            label: event.isFree ? 'Confirm registration' : 'Continue to payment',
+            label: event.isFree
+                ? 'Confirm registration'
+                : 'Continue to payment',
             loading: _submitting,
             icon: event.isFree
-                ? const Icon(Icons.check_circle_outline, size: 16, color: Colors.white)
+                ? const Icon(
+                    Icons.check_circle_outline,
+                    size: 16,
+                    color: Colors.white,
+                  )
                 : const Icon(Icons.lock_outline, size: 16, color: Colors.white),
             onPressed: _submitting ? null : () => _submit(isFree: event.isFree),
           ),

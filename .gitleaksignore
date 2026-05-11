@@ -1,0 +1,6 @@
+# gitleaks ignore file
+# firebase config files contain API keys by design - public mobile app identifiers
+android/app/google-services.json:gcp-api-key:18
+# podfile.lock checksum hashes flagged as generic api keys - false positives
+ios/Podfile.lock:generic-api-key:165
+ios/Podfile.lock:generic-api-key:181

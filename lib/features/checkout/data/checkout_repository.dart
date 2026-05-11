@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sansaar_mobile/core/api/api_client.dart';
-import 'package:sansaar_mobile/features/checkout/domain/models/order_result.dart';
+import 'package:mobile/core/api/api_client.dart';
+import 'package:mobile/features/checkout/domain/models/order_result.dart';
 import 'package:uuid/uuid.dart';
 
 final checkoutRepositoryProvider = Provider<CheckoutRepository>(

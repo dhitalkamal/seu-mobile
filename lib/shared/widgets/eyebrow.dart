@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
 
 /// Mono uppercase eyebrow label — e.g. "● OCT 12 · SUMMIT"
 class Eyebrow extends StatelessWidget {

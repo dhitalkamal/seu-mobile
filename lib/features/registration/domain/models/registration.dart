@@ -28,17 +28,17 @@ class Registration {
       status == 'confirmed' || status == 'pending' || status == 'waitlisted';
 
   factory Registration.fromJson(Map<String, dynamic> json) => Registration(
-        id: json['id'] as String,
-        eventId: json['event_id'] as String,
-        userId: json['user_id'] as String,
-        status: json['status'] as String,
-        registrationCode: json['registration_code'] as String,
-        quantity: json['quantity'] as int,
-        createdAt: json['created_at'] as String,
-        notes: json['notes'] as String?,
-        checkedInAt: json['checked_in_at'] as String?,
-        cancelledAt: json['cancelled_at'] as String?,
-      );
+    id: json['id'] as String,
+    eventId: json['event_id'] as String,
+    userId: json['user_id'] as String,
+    status: json['status'] as String,
+    registrationCode: json['registration_code'] as String,
+    quantity: json['quantity'] as int,
+    createdAt: json['created_at'] as String,
+    notes: json['notes'] as String?,
+    checkedInAt: json['checked_in_at'] as String?,
+    cancelledAt: json['cancelled_at'] as String?,
+  );
 }
 
 /// A waitlist entry returned when an event is at capacity.
@@ -60,11 +60,11 @@ class WaitlistEntry {
   final String? expiresAt;
 
   factory WaitlistEntry.fromJson(Map<String, dynamic> json) => WaitlistEntry(
-        id: json['id'] as String,
-        eventId: json['event_id'] as String,
-        userId: json['user_id'] as String,
-        position: json['position'] as int,
-        createdAt: json['created_at'] as String,
-        expiresAt: json['expires_at'] as String?,
-      );
+    id: json['id'] as String,
+    eventId: json['event_id'] as String,
+    userId: json['user_id'] as String,
+    position: json['position'] as int,
+    createdAt: json['created_at'] as String,
+    expiresAt: json['expires_at'] as String?,
+  );
 }

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sansaar_mobile/features/checkout/data/checkout_repository.dart';
-import 'package:sansaar_mobile/features/checkout/domain/models/order_result.dart';
+import 'package:mobile/features/checkout/data/checkout_repository.dart';
+import 'package:mobile/features/checkout/domain/models/order_result.dart';
 
 /// Holds applied promo code and its discount info.
 class PromoState {

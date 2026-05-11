@@ -1,19 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:sansaar_mobile/core/router/app_router.dart';
-import 'package:sansaar_mobile/features/events/domain/models/event.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-
-const _fallbackImages = [
-  'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&q=75',
-  'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=600&q=75',
-  'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=600&q=75',
-  'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=600&q=75',
-  'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=600&q=75',
-];
+import 'package:mobile/core/router/app_router.dart';
+import 'package:mobile/features/events/domain/models/event.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/event_image.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
 
 /// Horizontal event card used in search results and list views.
 class EventCard extends StatelessWidget {
@@ -21,8 +12,6 @@ class EventCard extends StatelessWidget {
 
   final Event event;
   final int index;
-
-  String get _imageUrl => _fallbackImages[index % _fallbackImages.length];
 
   @override
   Widget build(BuildContext context) {
@@ -37,17 +26,13 @@ class EventCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // photo
-            ClipRRect(
+            EventImage(
+              eventId: event.id,
+              imageUrl: event.coverImage,
+              width: 72,
+              height: 72,
               borderRadius: BorderRadius.circular(12),
-              child: CachedNetworkImage(
-                imageUrl: _imageUrl,
-                width: 72,
-                height: 72,
-                fit: BoxFit.cover,
-                placeholder: (_, __) => Container(width: 72, height: 72, color: AppColors.low),
-                errorWidget: (_, __, ___) => Container(width: 72, height: 72, color: AppColors.low),
-              ),
+              eventTitle: event.title,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -55,7 +40,7 @@ class EventCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Eyebrow(
-                    '${DateFormat('MMM d').format(event.startDate).toUpperCase()} · ${event.status.toUpperCase()}',
+                    '● ${event.dateDisplay} · ${event.typeLabel}',
                     color: AppColors.coral,
                     dot: false,
                   ),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
 
 /// Full-area centered loading indicator.
 class LoadingWidget extends StatelessWidget {

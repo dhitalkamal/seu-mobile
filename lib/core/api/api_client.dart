@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sansaar_mobile/core/auth/token_storage.dart';
-import 'package:sansaar_mobile/core/env/env.dart';
-import 'package:sansaar_mobile/core/error/api_exception.dart';
+import 'package:mobile/core/auth/token_storage.dart';
+import 'package:mobile/core/env/env.dart';
+import 'package:mobile/core/error/api_exception.dart';
 
 /// Provides a singleton Dio instance wired with auth + refresh interceptors.
 final apiClientProvider = Provider<Dio>((ref) => _buildClient(ref));
@@ -96,11 +96,12 @@ Never throwApiException(DioException e) {
     final err = data['error'];
     if (err is Map) {
       throw ApiException(
-        (err['message'] as String?) ?? e.message ?? 'Request failed',
+        (err['message'] as String?) ?? '',
         code: err['code'] as String?,
         statusCode: e.response?.statusCode,
       );
     }
   }
-  throw ApiException(e.message ?? 'Network error', statusCode: e.response?.statusCode);
+  // Don't pass Dio's verbose message — let ApiException generate a friendly one from the status code.
+  throw ApiException('', statusCode: e.response?.statusCode);
 }

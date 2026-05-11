@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:sansaar_mobile/features/volunteer/domain/models/volunteer_shift.dart';
-import 'package:sansaar_mobile/features/volunteer/presentation/providers/volunteer_provider.dart';
-import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_dashboard_screen.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/app_error_widget.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
-import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
+import 'package:mobile/features/volunteer/domain/models/volunteer_shift.dart';
+import 'package:mobile/features/volunteer/presentation/providers/volunteer_provider.dart';
+import 'package:mobile/features/volunteer/presentation/screens/volunteer_dashboard_screen.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/app_error_widget.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/shared/widgets/loading_widget.dart';
 
 class MyShiftsScreen extends ConsumerWidget {
   const MyShiftsScreen({super.key});
@@ -27,7 +27,7 @@ class MyShiftsScreen extends ConsumerWidget {
       body: shiftsAsync.when(
         loading: () => const LoadingWidget(),
         error: (e, _) => AppErrorWidget(
-          message: e.toString().replaceFirst('Exception: ', ''),
+          error: e,
           onRetry: () => ref.invalidate(myShiftsProvider),
         ),
         data: (shifts) {

@@ -1,5 +1,5 @@
-name: sansaar_mobile
-description: Sansaar — The Event Universe mobile app for attendees and volunteers.
+name: mobile
+description: Sansaar - The Event Universe mobile app for attendees and volunteers.
 publish_to: none
 version: 1.0.0+1
 
@@ -30,12 +30,19 @@ dependencies:
 
   # * auth
   google_sign_in: ^6.2.2
+  local_auth: ^2.3.0
 
   # * images
   cached_network_image: ^3.4.1
 
   # * QR code display
   qr_flutter: ^4.1.0
+
+  # * open payment URLs in external browser
+  url_launcher: ^6.3.1
+
+  # * unique order idempotency keys
+  uuid: ^4.5.1
 
   # * QR scanner
   mobile_scanner: ^7.2.0
@@ -45,6 +52,11 @@ dependencies:
 
   # * env vars
   flutter_dotenv: ^5.2.1
+
+  # * push notifications (Firebase Cloud Messaging)
+  firebase_core: ^3.13.0
+  firebase_messaging: ^15.2.5
+  flutter_local_notifications: ^19.0.0
 
   # * UI utilities
   shimmer: ^3.0.0

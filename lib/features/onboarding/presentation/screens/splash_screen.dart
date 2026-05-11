@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:sansaar_mobile/features/onboarding/presentation/screens/onboarding_screen.dart';
-import 'package:sansaar_mobile/features/auth/presentation/screens/login_screen.dart';
-import 'package:sansaar_mobile/shared/theme/app_colors.dart';
-import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
+import 'package:mobile/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:mobile/features/auth/presentation/screens/login_screen.dart';
+import 'package:mobile/shared/theme/app_colors.dart';
+import 'package:mobile/shared/widgets/eyebrow.dart';
 
 /// First-launch splash — dark hero, editorial copy, Get started / Sign in.
 class SplashScreen extends StatelessWidget {

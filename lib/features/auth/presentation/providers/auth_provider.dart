@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sansaar_mobile/core/auth/token_storage.dart';
-import 'package:sansaar_mobile/features/auth/data/auth_repository.dart';
-import 'package:sansaar_mobile/features/auth/domain/models/user.dart';
+import 'package:mobile/core/auth/token_storage.dart';
+import 'package:mobile/core/error/api_exception.dart';
+import 'package:mobile/core/push/fcm_provider.dart';
+import 'package:mobile/features/auth/data/auth_repository.dart';
+import 'package:mobile/features/auth/domain/models/user.dart';
 
 /// Holds the currently signed-in user, or null when unauthenticated.
 class AuthNotifier extends AsyncNotifier<AppUser?> {
@@ -9,11 +11,25 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
   Future<AppUser?> build() async {
     final token = await TokenStorage.getAccessToken();
     if (token == null) return null;
+
     try {
-      return await ref.read(authRepositoryProvider).getProfile();
+      final profile = await ref.read(authRepositoryProvider).getProfile();
+      // re-register push token on cold start (token may have rotated)
+      ref.read(fcmTokenRegistrar).register();
+      return profile;
+    } on ApiException catch (e) {
+      // Only clear tokens on definitive auth failures (401/403).
+      // Transient errors (network, 5xx, timeout) should NOT wipe the session.
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        await TokenStorage.clear();
+        return null;
+      }
+      // Rethrow so Riverpod shows error state — user can retry.
+      rethrow;
     } catch (_) {
-      await TokenStorage.clear();
-      return null;
+      // Network / timeout / DNS errors — don't clear tokens.
+      // Rethrow so the UI can show a retry option.
+      rethrow;
     }
   }
 
@@ -21,6 +37,8 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
     final result = await ref.read(authRepositoryProvider).login(email, password);
     if (!result.mfaRequired && result.user != null) {
       state = AsyncData(result.user);
+      // register push token after successful login
+      ref.read(fcmTokenRegistrar).register();
     }
     return (mfaRequired: result.mfaRequired, userId: result.userId);
   }
@@ -29,12 +47,16 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
     await ref.read(authRepositoryProvider).mfaChallenge(userId: userId, code: code);
     final profile = await ref.read(authRepositoryProvider).getProfile();
     state = AsyncData(profile);
+    // register push token after MFA completes
+    ref.read(fcmTokenRegistrar).register();
   }
 
   Future<void> googleSignIn(String idToken) async {
     await ref.read(authRepositoryProvider).googleSignIn(idToken);
     final profile = await ref.read(authRepositoryProvider).getProfile();
     state = AsyncData(profile);
+    // register push token after Google sign-in
+    ref.read(fcmTokenRegistrar).register();
   }
 
   Future<void> logout() async {

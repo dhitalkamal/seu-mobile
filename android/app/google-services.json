@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "522640785293",
+    "project_id": "fyp-seu-cd82f",
+    "storage_bucket": "fyp-seu-cd82f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:522640785293:android:853a2ab998ec8b8c1cc7c4",
+        "android_client_info": {
+          "package_name": "com.sansaar.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDrm1UVNIOIVCbkz_zCmCjgmAq8ES6tsXA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
