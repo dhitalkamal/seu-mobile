@@ -1,8 +1,10 @@
 import "dart:async";
+import "dart:convert";
 import "dart:io";
 import "dart:ui";
 
 import "package:flutter/material.dart";
+import "package:flutter/rendering.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:qr_flutter/qr_flutter.dart";
@@ -620,38 +622,7 @@ class _QrFullScreenState extends ConsumerState<_QrFullScreen> {
   void _showPassDialog(WalletPass pass) {
     showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Text(
-          pass.isApple ? "Added to Apple Wallet" : "Added to Google Wallet",
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        content: Text(
-          "Your pass is ready. In a production build this opens the ${pass.isApple ? ".pkpass" : "Google Pay"} file directly.",
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppColors.textMuted,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              "OK",
-              style: TextStyle(
-                color: AppColors.coral,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
+      builder: (_) => _DigitalPassDialog(pass: pass, ticket: widget.ticket),
     );
   }
 
@@ -1185,6 +1156,317 @@ class _DarkActionBtn extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Dialog that displays a digital pass card rendered from the structured
+/// JSON payload returned by the participation service.
+///
+/// Shows event name, date, QR code, and registration code in a card layout.
+/// A "Save to Photos" button renders the card to an image via a RepaintBoundary.
+class _DigitalPassDialog extends StatefulWidget {
+  const _DigitalPassDialog({required this.pass, required this.ticket});
+  final WalletPass pass;
+  final Ticket ticket;
+
+  @override
+  State<_DigitalPassDialog> createState() => _DigitalPassDialogState();
+}
+
+class _DigitalPassDialogState extends State<_DigitalPassDialog> {
+  final GlobalKey _repaintKey = GlobalKey();
+  bool _saving = false;
+
+  Map<String, dynamic> get _fields {
+    try {
+      final decoded = jsonDecode(widget.pass.payload) as Map<String, dynamic>;
+      // prefer pass_fields if present, fall back to top-level keys
+      if (decoded.containsKey('pass_fields')) {
+        return decoded['pass_fields'] as Map<String, dynamic>;
+      }
+      return decoded;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  String get _registrationCode {
+    try {
+      final decoded = jsonDecode(widget.pass.payload) as Map<String, dynamic>;
+      return decoded['registration_code'] as String? ?? widget.ticket.code;
+    } catch (_) {
+      return widget.ticket.code;
+    }
+  }
+
+  /// Renders the RepaintBoundary widget tree to an image and saves it to the
+  /// system temp directory. On iOS/Android this path is accessible to the
+  /// share sheet; showing a proper "save to photos" requires the
+  /// image_gallery_saver or gal package which is not in scope here.
+  Future<void> _saveToPhotos() async {
+    setState(() => _saving = true);
+    try {
+      final boundary = _repaintKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary == null) {
+        throw StateError('render boundary not found');
+      }
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ImageByteFormat.png);
+      if (byteData == null) {
+        throw StateError('failed to encode pass image');
+      }
+      final bytes = byteData.buffer.asUint8List();
+      final tmpDir = Directory.systemTemp;
+      final file = File(
+        '${tmpDir.path}/pass_${widget.pass.registrationId}_${DateTime.now().millisecondsSinceEpoch}.png',
+      );
+      await file.writeAsBytes(bytes);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Pass image saved to ${file.path}'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not save pass: $e'),
+            backgroundColor: AppColors.coral,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fields = _fields;
+    final code = _registrationCode;
+    final label = widget.pass.isApple ? 'Apple Wallet Pass' : 'Google Wallet Pass';
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // the repaint boundary wraps the card so we can screenshot it
+          RepaintBoundary(
+            key: _repaintKey,
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.deep,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(80),
+                    blurRadius: 40,
+                    offset: const Offset(0, 16),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  // header stripe
+                  Container(
+                    height: 5,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [AppColors.coral, AppColors.gold],
+                      ),
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                    child: Column(
+                      children: [
+                        // pass type label
+                        Text(
+                          label.toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.5,
+                            color: Colors.white54,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        // event name
+                        Text(
+                          widget.ticket.eventTitle,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            letterSpacing: -0.3,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        // date and location
+                        Text(
+                          '${widget.ticket.eventDateTime} • ${widget.ticket.eventLocation}',
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.white60,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        // QR code
+                        Container(
+                          width: 160,
+                          height: 160,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: QrImageView(
+                            data: code,
+                            version: QrVersions.auto,
+                            eyeStyle: const QrEyeStyle(
+                              eyeShape: QrEyeShape.square,
+                              color: AppColors.deep,
+                            ),
+                            dataModuleStyle: const QrDataModuleStyle(
+                              dataModuleShape: QrDataModuleShape.square,
+                              color: AppColors.deep,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        // registration code
+                        Text(
+                          code,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2.5,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        // secondary fields from pass_fields if available
+                        if (fields['secondary_fields'] is List)
+                          Wrap(
+                            spacing: 16,
+                            children: [
+                              for (final sf
+                                  in fields['secondary_fields'] as List)
+                                if (sf is Map)
+                                  Column(
+                                    children: [
+                                      Text(
+                                        (sf['label'] as String? ?? '').toUpperCase(),
+                                        style: const TextStyle(
+                                          fontSize: 9,
+                                          letterSpacing: 1.0,
+                                          color: Colors.white38,
+                                        ),
+                                      ),
+                                      Text(
+                                        sf['value'] as String? ?? '',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // action row
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: _saving ? null : _saveToPhotos,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(20),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white.withAlpha(30)),
+                    ),
+                    child: _saving
+                        ? const Center(
+                            child: SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            ),
+                          )
+                        : const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.photo_outlined,
+                                  size: 16, color: Colors.white),
+                              SizedBox(width: 6),
+                              Text(
+                                'Save to Photos',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    decoration: BoxDecoration(
+                      color: AppColors.coral,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'Done',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
