@@ -1,0 +1,48 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sansaar_mobile/core/api/api_client.dart';
+import 'package:sansaar_mobile/features/events/domain/models/event.dart';
+
+final eventsRepositoryProvider = Provider<EventsRepository>(
+  (ref) => EventsRepository(ref.read(apiClientProvider)),
+);
+
+class EventsRepository {
+  const EventsRepository(this._dio);
+  final Dio _dio;
+
+  Future<List<Event>> listPublicEvents({String? search, bool? isFree}) async {
+    try {
+      final params = <String, dynamic>{};
+      if (search != null && search.isNotEmpty) params['search'] = search;
+      if (isFree != null) params['is_free'] = isFree;
+      final res = await _dio.get('/event/api/v1/events/', queryParameters: params);
+      final data = res.data;
+      final results = (data['results'] ?? (data['data']?['results'] ?? [])) as List;
+      return results.map((e) => Event.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
+
+  Future<Event> getEvent(String id) async {
+    try {
+      final res = await _dio.get('/event/api/v1/events/$id/');
+      final data = unwrapData(res.data as Map<String, dynamic>);
+      return Event.fromJson(data);
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
+
+  Future<List<Event>> listMyEvents() async {
+    try {
+      final res = await _dio.get('/event/api/v1/events/my/');
+      final data = res.data;
+      final results = (data['results'] ?? (data['data']?['results'] ?? [])) as List;
+      return results.map((e) => Event.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
+}
