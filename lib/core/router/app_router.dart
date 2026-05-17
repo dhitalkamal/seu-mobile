@@ -15,8 +15,12 @@ import 'package:sansaar_mobile/features/profile/presentation/screens/profile_scr
 import 'package:sansaar_mobile/features/saved/presentation/screens/saved_screen.dart';
 import 'package:sansaar_mobile/features/scanner/presentation/screens/scanner_screen.dart';
 import 'package:sansaar_mobile/features/tickets/presentation/screens/tickets_screen.dart';
+import 'package:sansaar_mobile/features/checkout/presentation/screens/cart_screen.dart';
+import 'package:sansaar_mobile/features/institutions/presentation/screens/institution_screen.dart';
 import 'package:sansaar_mobile/features/onboarding/presentation/screens/splash_screen.dart';
+import 'package:sansaar_mobile/features/saved/presentation/screens/following_screen.dart';
 import 'package:sansaar_mobile/features/volunteer/presentation/screens/achievements_screen.dart';
+import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_apply_screen.dart';
 import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_home_screen.dart';
 import 'package:sansaar_mobile/features/volunteer/presentation/screens/volunteer_training_screen.dart';
 import 'package:sansaar_mobile/shell/main_shell.dart';
@@ -45,6 +49,10 @@ class Routes {
   static const notifications = '/notifications';
   static const scanner = '/scanner';
   static const achievements = '/volunteer/achievements';
+  static const volunteerApply = '/volunteer/apply';
+  static const institution = '/institutions';
+  static const following = '/following';
+  static String cart(String eventId, String eventTitle) => '/checkout/cart?eventId=$eventId&title=$eventTitle';
 
   static String eventDetail(String id) => '/events/$id';
 }
@@ -95,6 +103,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.scanner, builder: (_, __) => const ScannerScreen()),
       GoRoute(path: Routes.notifications, builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: Routes.achievements, builder: (_, __) => const AchievementsScreen()),
+      GoRoute(path: Routes.volunteerApply, builder: (_, __) => const VolunteerApplyScreen()),
+      GoRoute(path: Routes.institution, builder: (_, __) => const InstitutionScreen()),
+      GoRoute(path: Routes.following, builder: (_, __) => const FollowingScreen()),
+      GoRoute(
+        path: '/checkout/cart',
+        builder: (_, state) => CartScreen(
+          eventId: state.uri.queryParameters['eventId'] ?? '',
+          eventTitle: state.uri.queryParameters['title'] ?? 'Event',
+        ),
+      ),
       ShellRoute(
         builder: (_, __, child) => MainShell(child: child),
         routes: [

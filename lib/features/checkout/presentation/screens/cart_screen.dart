@@ -1,0 +1,270 @@
+import 'package:flutter/material.dart';
+import 'package:sansaar_mobile/features/checkout/presentation/screens/payment_screen.dart';
+import 'package:sansaar_mobile/shared/theme/app_colors.dart';
+import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
+import 'package:sansaar_mobile/shared/widgets/primary_button.dart';
+
+/// Cart — review order, promo code, total. Step 1 of 3 checkout.
+class CartScreen extends StatefulWidget {
+  const CartScreen({super.key, required this.eventTitle, required this.eventId});
+  final String eventTitle;
+  final String eventId;
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  final _promoCtrl = TextEditingController();
+  bool _promoApplied = false;
+  int _qty = 1;
+
+  double get _subtotal => 184.0 * _qty;
+  double get _discount => _promoApplied ? 30.0 : 0.0;
+  double get _fee => (_subtotal - _discount) * 0.05;
+  double get _total => _subtotal - _discount + _fee;
+
+  @override
+  void dispose() {
+    _promoCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        leading: const BackButton(color: AppColors.navy),
+        actions: [_StepIndicator(step: 1)],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 8, 22, 120),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Display('Review order', size: 28),
+            const SizedBox(height: 18),
+
+            // event card
+            Container(
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.borderColor)),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(11),
+                          child: Container(width: 78, height: 78, color: AppColors.navy,
+                            child: const Icon(Icons.event, color: Colors.white, size: 32)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Eyebrow('● OCT 12 · SUMMIT', color: AppColors.coral, dot: false),
+                              const SizedBox(height: 4),
+                              Text(widget.eventTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: AppColors.textPrimary)),
+                              const SizedBox(height: 3),
+                              const Text('East Atrium · Albright Institute', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: const BoxDecoration(
+                      color: AppColors.low,
+                      border: Border(top: BorderSide(color: AppColors.borderColor)),
+                      borderRadius: BorderRadius.vertical(bottom: Radius.circular(17)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('General admission', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                          SizedBox(height: 2),
+                          Text('Includes lunch · afterparty', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+                        ]),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.borderColor)),
+                          child: Row(
+                            children: [
+                              GestureDetector(onTap: () { if (_qty > 1) setState(() => _qty--); }, child: const Icon(Icons.remove, size: 18, color: AppColors.textMuted)),
+                              Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('$_qty', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+                              GestureDetector(onTap: () => setState(() => _qty++), child: const Icon(Icons.add, size: 18, color: AppColors.deep)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // promo code
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.borderColor)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Eyebrow('● PROMO CODE', color: AppColors.textMuted, dot: false),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(color: AppColors.low, borderRadius: BorderRadius.circular(10)),
+                          child: TextField(
+                            controller: _promoCtrl,
+                            style: TextStyle(fontFamily: 'monospace', fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 2, color: _promoApplied ? AppColors.coral : AppColors.textPrimary),
+                            decoration: const InputDecoration(hintText: 'ENTER CODE', hintStyle: TextStyle(color: AppColors.textHint, letterSpacing: 1, fontSize: 12), border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.zero),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () => setState(() => _promoApplied = !_promoApplied),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                          decoration: BoxDecoration(color: AppColors.deep, borderRadius: BorderRadius.circular(10)),
+                          child: Text(_promoApplied ? 'Remove' : 'Apply', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_promoApplied) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(color: AppColors.success.withAlpha(20), borderRadius: BorderRadius.circular(8)),
+                      child: Row(
+                        children: [
+                          Icon(Icons.check_circle, size: 16, color: AppColors.success),
+                          const SizedBox(width: 6),
+                          const Text('EARLYBIRD applied · \$30 off', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.success)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // price breakdown
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.borderColor)),
+              child: Column(
+                children: [
+                  _PriceRow(label: 'Subtotal · $_qty × \$184', value: '\$${_subtotal.toStringAsFixed(2)}', valueColor: AppColors.textSecondary),
+                  if (_promoApplied) _PriceRow(label: 'Early-bird discount', value: '−\$${_discount.toStringAsFixed(2)}', valueColor: AppColors.coral),
+                  _PriceRow(label: 'Platform fee · 5%', value: '\$${_fee.toStringAsFixed(2)}', valueColor: AppColors.textSecondary),
+                  const Divider(height: 20, color: AppColors.borderColor),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Total · NPR equivalent', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                      Text('\$${_total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.8, color: AppColors.textPrimary)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // reservation timer
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(color: AppColors.coral.withAlpha(16), borderRadius: BorderRadius.circular(12)),
+              child: Row(
+                children: [
+                  const Icon(Icons.schedule_outlined, size: 18, color: AppColors.coral),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: RichText(
+                      text: const TextSpan(
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+                        children: [
+                          TextSpan(text: 'Reserved for '),
+                          TextSpan(text: '9:54', style: TextStyle(color: AppColors.coral, fontWeight: FontWeight.w700)),
+                          TextSpan(text: ' · spots release if checkout times out.'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.fromLTRB(22, 12, 22, MediaQuery.of(context).padding.bottom + 16),
+        child: PrimaryButton(
+          label: 'Continue to payment',
+          icon: const Icon(Icons.lock_outline, size: 16, color: Colors.white),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => PaymentScreen(total: _total, eventTitle: widget.eventTitle, eventId: widget.eventId),
+          )),
+        ),
+      ),
+    );
+  }
+}
+
+class _PriceRow extends StatelessWidget {
+  const _PriceRow({required this.label, required this.value, required this.valueColor});
+  final String label, value;
+  final Color valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+          Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: valueColor)),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepIndicator extends StatelessWidget {
+  const _StepIndicator({required this.step});
+  final int step;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 16),
+      child: Row(
+        children: List.generate(3, (i) => Container(
+          width: i == step - 1 ? 20 : 8,
+          height: 8,
+          margin: const EdgeInsets.only(right: 4),
+          decoration: BoxDecoration(
+            color: i < step ? AppColors.deep : AppColors.borderColor,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        )),
+      ),
+    );
+  }
+}
