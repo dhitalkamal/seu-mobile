@@ -12,14 +12,13 @@ import 'package:sansaar_mobile/shared/widgets/app_error_widget.dart';
 import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
 import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
 
-// Curated hero images per event index (Unsplash)
-const _heroImages = [
+const _imgs = [
   'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80',
   'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=800&q=80',
   'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=800&q=80',
   'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=800&q=80',
-  'https://images.unsplash.com/photo-1591115765373-5207764f72e7?w=800&q=80',
   'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=800&q=80',
+  'https://images.unsplash.com/photo-1591115765373-5207764f72e7?w=800&q=80',
 ];
 
 class HomeScreen extends ConsumerWidget {
@@ -29,61 +28,294 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final eventsAsync = ref.watch(publicEventsProvider((search: null, isFree: null)));
     final user = ref.watch(authProvider).valueOrNull;
+    final now = DateTime.now();
+    final dateStr = DateFormat('EEE · MMM d').format(now).toUpperCase();
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: CustomScrollView(
-        slivers: [
-          // editorial header
-          SliverToBoxAdapter(
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Eyebrow('DISCOVER', color: AppColors.coral),
-                          const SizedBox(height: 6),
-                          Display(
-                            user != null ? 'Hi ${user.firstName}' : 'Events for you',
-                            size: 30,
+      body: eventsAsync.when(
+        loading: () => const LoadingWidget(),
+        error: (e, _) => AppErrorWidget(
+          message: e.toString().replaceFirst('Exception: ', ''),
+          onRetry: () => ref.invalidate(publicEventsProvider),
+        ),
+        data: (events) => RefreshIndicator(
+          color: AppColors.navy,
+          onRefresh: () async => ref.invalidate(publicEventsProvider),
+          child: CustomScrollView(
+            slivers: [
+              // ── Header ──────────────────────────────────────────
+              SliverToBoxAdapter(
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 4, 22, 18),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              MonoLabel(dateStr, size: 10, color: AppColors.textMuted, tracking: 1.0),
+                              const SizedBox(height: 4),
+                              RichText(
+                                text: TextSpan(
+                                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.6, height: 1.1),
+                                  children: [
+                                    TextSpan(text: user != null ? 'Hello, ${user.firstName} ' : 'Hello '),
+                                    const TextSpan(text: '—', style: TextStyle(fontStyle: FontStyle.italic, color: AppColors.coral, fontFamily: 'serif')),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
+                        ),
+                        GestureDetector(
+                          onTap: () => context.push(Routes.notifications),
+                          child: Stack(
+                            children: [
+                              Container(
+                                width: 38, height: 38,
+                                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(11), border: Border.all(color: AppColors.borderColor)),
+                                child: const Icon(Icons.notifications_outlined, size: 20, color: AppColors.textPrimary),
+                              ),
+                              Positioned(
+                                top: -2, right: -2,
+                                child: Container(
+                                  width: 14, height: 14,
+                                  decoration: const BoxDecoration(color: AppColors.coral, shape: BoxShape.circle),
+                                  child: const Center(child: Text('2', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Colors.white))),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // ── Editorial hero ───────────────────────────────────
+              if (events.isNotEmpty)
+                SliverToBoxAdapter(child: _HeroCard(event: events[0], imageUrl: _imgs[0])),
+
+              // ── Curated for you ──────────────────────────────────
+              if (events.length > 1) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 28, 22, 12),
+                    child: _SectionHeader(label: 'CURATED FOR YOU', action: 'See all'),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 240,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
+                      itemCount: events.length - 1,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (_, i) => _HorizontalCard(event: events[i + 1], imageUrl: _imgs[(i + 1) % _imgs.length]),
+                    ),
+                  ),
+                ),
+              ],
+
+              // ── Browse by format ─────────────────────────────────
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 28, 22, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Eyebrow('BROWSE BY FORMAT', color: AppColors.gold),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _CategoryTile(label: 'Summits', icon: Icons.event_outlined, color: AppColors.lavender),
+                          const SizedBox(width: 8),
+                          _CategoryTile(label: 'Galas', icon: Icons.celebration_outlined, color: AppColors.softCoral),
+                          const SizedBox(width: 8),
+                          _CategoryTile(label: 'Workshops', icon: Icons.build_outlined, color: AppColors.peach),
+                          const SizedBox(width: 8),
+                          _CategoryTile(label: 'Lectures', icon: Icons.menu_book_outlined, color: AppColors.mint),
                         ],
                       ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // ── From institutions you follow ─────────────────────
+              if (events.length > 3) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 24, 22, 12),
+                    child: _SectionHeader(label: 'FROM INSTITUTIONS YOU FOLLOW', action: 'Manage', labelColor: AppColors.coral),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(22, 0, 22, 100),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (_, i) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _FollowingCard(event: events[i + 3], imageUrl: _imgs[(i + 3) % _imgs.length]),
+                      ),
+                      childCount: (events.length - 3).clamp(0, 3),
                     ),
+                  ),
+                ),
+              ] else
+                const SliverToBoxAdapter(child: SizedBox(height: 100)),
+
+              // empty state
+              if (events.isEmpty)
+                SliverFillRemaining(
+                  child: _EmptyState(onRefresh: () => ref.invalidate(publicEventsProvider)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── 380px editorial hero ───────────────────────────────────────────────────────
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.event, required this.imageUrl});
+  final Event event;
+  final String imageUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => context.push(Routes.eventDetail(event.id)),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 22),
+        height: 380,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: AppColors.low),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CachedNetworkImage(imageUrl: imageUrl, fit: BoxFit.cover,
+              placeholder: (_, __) => Container(color: AppColors.low),
+              errorWidget: (_, __, ___) => Container(color: AppColors.deep)),
+            // gradient
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                  stops: [0.0, 1.0],
+                  colors: [Color(0x26000518), Color(0xD9000518)],
+                ),
+              ),
+            ),
+            // top chips
+            Positioned(
+              top: 18, left: 18, right: 18,
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(46),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Row(children: [
+                      Icon(Icons.circle, size: 6, color: AppColors.gold),
+                      SizedBox(width: 5),
+                      Text('FEATURED · THIS WEEK', style: TextStyle(fontFamily: 'monospace', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Colors.white)),
+                    ]),
+                  ),
+                  const Spacer(),
+                  Container(
+                    width: 36, height: 36,
+                    decoration: BoxDecoration(color: Colors.black.withAlpha(90), shape: BoxShape.circle),
+                    child: const Icon(Icons.bookmark_border, size: 18, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+            // bottom content
+            Positioned(
+              left: 0, right: 0, bottom: 0,
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    MonoLabel(
+                      '${event.location.toUpperCase()} · ${event.status.toUpperCase()}',
+                      size: 10, color: Colors.white70, tracking: 0.8,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      event.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.8, height: 1.05),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      event.description.length > 80 ? '${event.description.substring(0, 80)}…' : event.description,
+                      maxLines: 2,
+                      style: const TextStyle(fontSize: 13.5, color: Colors.white70, height: 1.5),
+                    ),
+                    const SizedBox(height: 18),
                     Row(
                       children: [
                         GestureDetector(
-                          onTap: () => context.push(Routes.notifications),
+                          onTap: () => context.push('/checkout/cart?eventId=${event.id}&title=${Uri.encodeComponent(event.title)}'),
                           child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.borderColor),
-                            ),
-                            child: const Icon(Icons.notifications_outlined, size: 20, color: AppColors.navy),
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                            child: Row(children: [
+                              Text(
+                                event.isFree ? 'Register · Free' : 'Register · ${event.priceDisplay}',
+                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.deep),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.arrow_forward, size: 14, color: AppColors.deep),
+                            ]),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: () => context.push(Routes.scanner),
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.borderColor),
-                            ),
-                            child: const Icon(Icons.qr_code_scanner, size: 20, color: AppColors.navy),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withAlpha(30),
+                            borderRadius: BorderRadius.circular(12),
                           ),
+                          child: Row(children: [
+                            // avatar stack
+                            SizedBox(
+                              width: 42,
+                              child: Stack(
+                                children: List.generate(3, (i) => Positioned(
+                                  left: i * 12.0,
+                                  child: Container(
+                                    width: 18, height: 18,
+                                    decoration: BoxDecoration(
+                                      color: [AppColors.coral, AppColors.gold, AppColors.lavender][i],
+                                      shape: BoxShape.circle,
+                                      border: const Border.fromBorderSide(BorderSide(color: Colors.white, width: 1.5)),
+                                    ),
+                                  ),
+                                )),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${event.registeredCount} going',
+                              style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w500),
+                            ),
+                          ]),
                         ),
                       ],
                     ),
@@ -91,233 +323,68 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          ),
-
-          // category chips
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 0, 18),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _CategoryChip(label: 'All', active: true),
-                    _CategoryChip(label: 'Free'),
-                    _CategoryChip(label: 'This week'),
-                    _CategoryChip(label: 'Online'),
-                    _CategoryChip(label: 'Music'),
-                    _CategoryChip(label: 'Tech'),
-                    const SizedBox(width: 6),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          eventsAsync.when(
-            loading: () => const SliverFillRemaining(child: LoadingWidget()),
-            error: (e, _) => SliverFillRemaining(
-              child: AppErrorWidget(
-                message: e.toString().replaceFirst('Exception: ', ''),
-                onRetry: () => ref.invalidate(publicEventsProvider),
-              ),
-            ),
-            data: (events) {
-              if (events.isEmpty) {
-                return SliverFillRemaining(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(40),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              color: AppColors.low,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Icon(
-                              Icons.event_outlined,
-                              size: 36,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          const Display('No events yet', size: 22),
-                          const SizedBox(height: 10),
-                          const SerifItalic(
-                            'Events published by organisers will appear here. Check back soon.',
-                            size: 14,
-                            color: AppColors.textMuted,
-                          ),
-                          const SizedBox(height: 28),
-                          GestureDetector(
-                            onTap: () => ref.invalidate(publicEventsProvider),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: AppColors.deep,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Text(
-                                'Refresh',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }
-
-              return SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) {
-                    if (i == 0) {
-                      return _HeroEventCard(event: events[0], imageUrl: _heroImages[0]);
-                    }
-                    if (i == 1 && events.length > 1) {
-                      return _SectionHeader(label: 'UPCOMING', action: 'See all');
-                    }
-                    final eventIdx = i - 1;
-                    if (eventIdx >= events.length) return null;
-                    return Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: _CompactEventCard(
-                        event: events[eventIdx],
-                        imageUrl: _heroImages[eventIdx % _heroImages.length],
-                      ),
-                    );
-                  },
-                  childCount: events.length + 1,
-                ),
-              );
-            },
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 20)),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-// ── Full-bleed hero card (first event)
-class _HeroEventCard extends StatelessWidget {
-  const _HeroEventCard({required this.event, required this.imageUrl});
+// ── 230px horizontal scroll card ──────────────────────────────────────────────
 
+class _HorizontalCard extends StatelessWidget {
+  const _HorizontalCard({required this.event, required this.imageUrl});
   final Event event;
   final String imageUrl;
 
   @override
   Widget build(BuildContext context) {
+    final dateStr = DateFormat('MMM d').format(event.startDate).toUpperCase();
     return GestureDetector(
       onTap: () => context.push(Routes.eventDetail(event.id)),
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        height: 280,
+        width: 230,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: AppColors.low,
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.borderColor),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CachedNetworkImage(
-              imageUrl: imageUrl,
-              fit: BoxFit.cover,
-              placeholder: (_, __) => Container(color: AppColors.low),
-              errorWidget: (_, __, ___) => Container(color: AppColors.low),
-            ),
-            // gradient overlay
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.3, 1.0],
-                  colors: [Colors.transparent, Color(0xCC000000)],
+            Stack(
+              children: [
+                CachedNetworkImage(
+                  imageUrl: imageUrl, width: 230, height: 140, fit: BoxFit.cover,
+                  placeholder: (_, __) => Container(height: 140, color: AppColors.low),
+                  errorWidget: (_, __, ___) => Container(height: 140, color: AppColors.low),
                 ),
-              ),
+                Positioned(
+                  top: 10, left: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: Colors.white.withAlpha(240), borderRadius: BorderRadius.circular(6)),
+                    child: Text(dateStr, style: const TextStyle(fontFamily: 'monospace', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: AppColors.deep)),
+                  ),
+                ),
+              ],
             ),
-            // content
-            Positioned(
-              left: 18,
-              right: 18,
-              bottom: 18,
+            Padding(
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      SeuPill(
-                        '● ${DateFormat('MMM d').format(event.startDate).toUpperCase()}',
-                        bg: AppColors.coral,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 6),
-                      SeuPill(
-                        event.priceDisplay.toUpperCase(),
-                        bg: Colors.white.withAlpha(28),
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
+                  Eyebrow(event.status.toUpperCase(), color: AppColors.coral, dot: true),
+                  const SizedBox(height: 4),
+                  Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: AppColors.textPrimary, height: 1.25)),
+                  const SizedBox(height: 4),
                   Text(
-                    event.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      letterSpacing: -0.5,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      const Icon(Icons.place_outlined, size: 12, color: Colors.white60),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          event.location,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.white60,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
+                    '${event.location} · ${event.priceDisplay}',
+                    style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                   ),
                 ],
-              ),
-            ),
-            // bookmark button
-            Positioned(
-              top: 14,
-              right: 14,
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(24),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.bookmark_outline, size: 18, color: Colors.white),
               ),
             ),
           ],
@@ -327,111 +394,91 @@ class _HeroEventCard extends StatelessWidget {
   }
 }
 
-// ── Section header
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.label, this.action});
+// ── Category tile ──────────────────────────────────────────────────────────────
 
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({required this.label, required this.icon, required this.color});
   final String label;
-  final String? action;
+  final IconData icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 10, 22, 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Eyebrow(label, color: AppColors.coral),
-          if (action != null)
-            Text(
-              action!,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textMuted,
-              ),
-            ),
-        ],
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
+        child: Column(
+          children: [
+            Icon(icon, size: 22, color: AppColors.deep),
+            const SizedBox(height: 6),
+            Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.deep)),
+          ],
+        ),
       ),
     );
   }
 }
 
-// ── Compact horizontal event card
-class _CompactEventCard extends StatelessWidget {
-  const _CompactEventCard({required this.event, required this.imageUrl});
+// ── Section header ─────────────────────────────────────────────────────────────
 
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.label, this.action, this.labelColor = AppColors.textMuted});
+  final String label;
+  final String? action;
+  final Color labelColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Eyebrow(label, color: labelColor, dot: false),
+        if (action != null)
+          Text(action!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
+      ],
+    );
+  }
+}
+
+// ── Following institution card ─────────────────────────────────────────────────
+
+class _FollowingCard extends StatelessWidget {
+  const _FollowingCard({required this.event, required this.imageUrl});
   final Event event;
   final String imageUrl;
 
   @override
   Widget build(BuildContext context) {
+    final dateStr = DateFormat('MMM d').format(event.startDate).toUpperCase();
     return GestureDetector(
       onTap: () => context.push(Routes.eventDetail(event.id)),
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.borderColor),
-        ),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.borderColor)),
         child: Row(
           children: [
-            // photo
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: CachedNetworkImage(
-                imageUrl: imageUrl,
-                width: 72,
-                height: 72,
-                fit: BoxFit.cover,
-                placeholder: (_, __) => Container(width: 72, height: 72, color: AppColors.low),
-                errorWidget: (_, __, ___) => Container(width: 72, height: 72, color: AppColors.low),
-              ),
+              child: CachedNetworkImage(imageUrl: imageUrl, width: 68, height: 68, fit: BoxFit.cover,
+                placeholder: (_, __) => Container(width: 68, height: 68, color: AppColors.low),
+                errorWidget: (_, __, ___) => Container(width: 68, height: 68, color: AppColors.low)),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Eyebrow(
-                    '${DateFormat('MMM d').format(event.startDate).toUpperCase()} · ${event.status.toUpperCase()}',
-                    color: AppColors.coral,
-                    dot: false,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    event.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                      color: AppColors.textPrimary,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Row(
-                    children: [
-                      const Icon(Icons.place_outlined, size: 11, color: AppColors.textMuted),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        child: Text(
-                          event.location,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      _PriceBadge(event: event),
-                    ],
-                  ),
+                  MonoLabel(dateStr, size: 9.5, color: AppColors.coral, tracking: 0.6),
+                  const SizedBox(height: 3),
+                  Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: AppColors.textPrimary)),
+                  const SizedBox(height: 3),
+                  Text(event.location, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
                 ],
               ),
             ),
+            const Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
           ],
         ),
       ),
@@ -439,56 +486,39 @@ class _CompactEventCard extends StatelessWidget {
   }
 }
 
-class _PriceBadge extends StatelessWidget {
-  const _PriceBadge({required this.event});
-  final Event event;
+// ── Empty state ────────────────────────────────────────────────────────────────
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.onRefresh});
+  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    final free = event.isFree;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: free ? AppColors.mint : AppColors.peach,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        event.priceDisplay,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          color: free ? const Color(0xFF166534) : const Color(0xFF92400E),
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({required this.label, this.active = false});
-
-  final String label;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(right: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: active ? AppColors.deep : AppColors.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: active ? AppColors.deep : AppColors.borderColor,
-        ),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: active ? Colors.white : AppColors.textSecondary,
-          letterSpacing: 0.1,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 80, height: 80,
+              decoration: BoxDecoration(color: AppColors.low, borderRadius: BorderRadius.circular(20)),
+              child: const Icon(Icons.event_outlined, size: 36, color: AppColors.textMuted),
+            ),
+            const SizedBox(height: 20),
+            const Display('No events yet', size: 22),
+            const SizedBox(height: 10),
+            const SerifItalic('Events published by organisers will appear here.', size: 14, color: AppColors.textMuted),
+            const SizedBox(height: 28),
+            GestureDetector(
+              onTap: onRefresh,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                decoration: BoxDecoration(color: AppColors.deep, borderRadius: BorderRadius.circular(12)),
+                child: const Text('Refresh', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ],
         ),
       ),
     );
