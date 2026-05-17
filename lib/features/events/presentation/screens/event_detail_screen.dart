@@ -1,11 +1,15 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:sansaar_mobile/features/events/domain/models/event.dart';
 import 'package:sansaar_mobile/features/events/presentation/providers/events_provider.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
 import 'package:sansaar_mobile/shared/widgets/app_error_widget.dart';
+import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
 import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
-import 'package:sansaar_mobile/shared/widgets/primary_button.dart';
+
+const _heroImage = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80';
 
 class EventDetailScreen extends ConsumerWidget {
   const EventDetailScreen({super.key, required this.eventId});
@@ -31,80 +35,120 @@ class EventDetailScreen extends ConsumerWidget {
 
           return CustomScrollView(
             slivers: [
+              // photo hero
               SliverAppBar(
-                expandedHeight: 160,
+                expandedHeight: 280,
                 pinned: true,
-                backgroundColor: AppColors.navy,
+                backgroundColor: AppColors.deep,
                 foregroundColor: Colors.white,
+                elevation: 0,
                 flexibleSpace: FlexibleSpaceBar(
-                  title: Text(
-                    event.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontFamily: 'Manrope', fontWeight: FontWeight.w700),
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CachedNetworkImage(
+                        imageUrl: _heroImage,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => Container(color: AppColors.low),
+                        errorWidget: (_, __, ___) => Container(color: AppColors.deep),
+                      ),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: [0.3, 1.0],
+                            colors: [Colors.transparent, Color(0xDD050A26)],
+                          ),
+                        ),
+                      ),
+                      // title in the hero
+                      Positioned(
+                        left: 22,
+                        right: 22,
+                        bottom: 22,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Eyebrow(
+                              '${DateFormat('MMM d').format(event.startDate).toUpperCase()} · ${event.status.toUpperCase()}',
+                              color: AppColors.coral,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              event.title,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                letterSpacing: -0.5,
+                                height: 1.1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  background: Container(color: AppColors.navy),
                 ),
               ),
+
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(22),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // date/time row
-                      _InfoRow(icon: Icons.calendar_today_outlined, text: dateStr),
-                      const SizedBox(height: 8),
-                      _InfoRow(icon: Icons.access_time_outlined, text: '$startTime - $endTime'),
-                      const SizedBox(height: 8),
-                      _InfoRow(icon: Icons.location_on_outlined, text: event.location),
-                      const SizedBox(height: 24),
-
-                      // price + spots
-                      Row(
+                      // quick info chips
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          _Chip(
-                            label: event.priceDisplay,
-                            color: event.isFree ? Colors.green : AppColors.gold,
+                          SeuPill(
+                            event.priceDisplay,
+                            bg: event.isFree ? AppColors.mint : AppColors.peach,
+                            color: event.isFree ? const Color(0xFF166534) : const Color(0xFF92400E),
                           ),
-                          const SizedBox(width: 8),
-                          _Chip(
-                            label: event.isAtCapacity ? 'Sold out' : '${event.spotsLeft} spots left',
-                            color: event.isAtCapacity ? AppColors.error : AppColors.navy,
+                          SeuPill(
+                            event.isAtCapacity ? 'Sold out' : '${event.spotsLeft} spots left',
+                            bg: event.isAtCapacity ? AppColors.softCoral : AppColors.low,
+                            color: event.isAtCapacity ? AppColors.coral : AppColors.textSecondary,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 22),
 
-                      const Text(
-                        'About',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                          fontFamily: 'Manrope',
+                      // info rows
+                      _InfoCard(children: [
+                        _InfoRow(icon: Icons.calendar_today_outlined, label: 'Date', value: dateStr),
+                        _InfoRow(icon: Icons.schedule_outlined, label: 'Time', value: '$startTime – $endTime'),
+                        _InfoRow(icon: Icons.place_outlined, label: 'Location', value: event.location),
+                        _InfoRow(
+                          icon: Icons.people_outline,
+                          label: 'Capacity',
+                          value: '${event.registeredCount} / ${event.capacity} registered',
                         ),
-                      ),
-                      const SizedBox(height: 8),
+                      ]),
+                      const SizedBox(height: 22),
+
+                      // about section
+                      const Eyebrow('ABOUT THIS EVENT', color: AppColors.textMuted, dot: false),
+                      const SizedBox(height: 10),
                       Text(
                         event.description,
                         style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textMuted,
-                          height: 1.6,
-                          fontFamily: 'Manrope',
+                          fontSize: 15,
+                          color: AppColors.textSecondary,
+                          height: 1.65,
                         ),
                       ),
                       const SizedBox(height: 40),
-                      PrimaryButton(
-                        label: event.isAtCapacity ? 'Sold out' : 'Register',
-                        onPressed: event.isAtCapacity ? null : () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Registration coming soon')),
-                          );
-                        },
-                        color: event.isAtCapacity ? AppColors.textMuted : null,
-                      ),
+
+                      // register CTA
+                      _RegisterButton(event: event),
+                      const SizedBox(height: 20),
                     ],
                   ),
                 ),
@@ -117,51 +161,115 @@ class EventDetailScreen extends ConsumerWidget {
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 16, color: AppColors.textMuted),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(fontSize: 14, color: AppColors.textMuted, fontFamily: 'Manrope'),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.color});
-
-  final String label;
-  final Color color;
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.children});
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withAlpha(20),
-        borderRadius: BorderRadius.circular(20),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderColor),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: color,
-          fontFamily: 'Manrope',
+      child: Column(
+        children: List.generate(children.length, (i) => Column(
+          children: [
+            children[i],
+            if (i < children.length - 1)
+              const Divider(height: 1, color: AppColors.borderColor),
+          ],
+        )),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.label, required this.value});
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: AppColors.deep),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MonoLabel(label.toUpperCase(), size: 9.5, color: AppColors.textMuted),
+                const SizedBox(height: 3),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RegisterButton extends StatelessWidget {
+  const _RegisterButton({required this.event});
+  final Event event;
+
+  @override
+  Widget build(BuildContext context) {
+    final sold = event.isAtCapacity;
+    return GestureDetector(
+      onTap: sold
+          ? null
+          : () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Registration coming soon')),
+              ),
+      child: Container(
+        width: double.infinity,
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: sold
+              ? null
+              : const LinearGradient(
+                  colors: [AppColors.deep, Color(0xFF1A2A5E)],
+                ),
+          color: sold ? AppColors.high : null,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: sold
+              ? null
+              : [BoxShadow(color: AppColors.deep.withAlpha(60), blurRadius: 20, offset: const Offset(0, 8))],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (!sold) ...[
+              const Icon(Icons.confirmation_number_outlined, size: 18, color: Colors.white),
+              const SizedBox(width: 8),
+            ],
+            Text(
+              sold ? 'Sold out' : 'Register · ${event.priceDisplay}',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: sold ? AppColors.textMuted : Colors.white,
+                letterSpacing: -0.2,
+              ),
+            ),
+          ],
         ),
       ),
     );
