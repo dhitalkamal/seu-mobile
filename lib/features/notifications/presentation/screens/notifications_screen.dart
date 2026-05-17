@@ -11,6 +11,7 @@ class NotificationsScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
+        leading: const BackButton(color: AppColors.navy),
         title: const Text(
           'Notifications',
           style: TextStyle(

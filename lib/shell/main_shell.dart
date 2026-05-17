@@ -6,8 +6,8 @@ import 'package:sansaar_mobile/core/router/app_router.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
 
 /// Scaffold with the editorial bottom tab bar.
-/// Attendee gets 6 tabs (Discover/Search/Saved/Tickets/Alerts/Profile).
-/// The coral dot above the active icon is the design signature.
+/// Attendee gets 5 tabs (Discover/Search/Saved/Tickets/Profile).
+/// Alerts moved to the top app bar. The coral dot above active icon is the design signature.
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.child});
 
@@ -18,7 +18,6 @@ class MainShell extends StatelessWidget {
     Routes.search,
     Routes.saved,
     Routes.tickets,
-    Routes.notifications,
     Routes.profile,
   ];
 
@@ -52,7 +51,6 @@ class _AttendeeTabBar extends StatelessWidget {
     _TabItem(icon: Icons.search, activeIcon: Icons.search, label: 'Search'),
     _TabItem(icon: Icons.bookmark_outline, activeIcon: Icons.bookmark, label: 'Saved'),
     _TabItem(icon: Icons.confirmation_number_outlined, activeIcon: Icons.confirmation_number, label: 'Tickets'),
-    _TabItem(icon: Icons.notifications_outlined, activeIcon: Icons.notifications, label: 'Alerts'),
     _TabItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
   ];
 

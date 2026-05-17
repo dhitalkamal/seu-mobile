@@ -17,8 +17,8 @@ class EventsRepository {
       if (search != null && search.isNotEmpty) params['search'] = search;
       if (isFree != null) params['is_free'] = isFree;
       final res = await _dio.get('/event/api/v1/events/', queryParameters: params);
-      final data = res.data;
-      final results = (data['results'] ?? (data['data']?['results'] ?? [])) as List;
+      final raw = res.data['data'];
+      final results = (raw is List ? raw : (raw is Map ? raw['results'] ?? [] : [])) as List;
       return results.map((e) => Event.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (e) {
       throwApiException(e);
@@ -38,8 +38,8 @@ class EventsRepository {
   Future<List<Event>> listMyEvents() async {
     try {
       final res = await _dio.get('/event/api/v1/events/my/');
-      final data = res.data;
-      final results = (data['results'] ?? (data['data']?['results'] ?? [])) as List;
+      final raw = res.data['data'];
+      final results = (raw is List ? raw : (raw is Map ? raw['results'] ?? [] : [])) as List;
       return results.map((e) => Event.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (e) {
       throwApiException(e);

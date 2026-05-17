@@ -56,18 +56,36 @@ class HomeScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    GestureDetector(
-                      onTap: () => context.push(Routes.scanner),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.borderColor),
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => context.push(Routes.notifications),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.borderColor),
+                            ),
+                            child: const Icon(Icons.notifications_outlined, size: 20, color: AppColors.navy),
+                          ),
                         ),
-                        child: const Icon(Icons.qr_code_scanner, size: 20, color: AppColors.navy),
-                      ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: () => context.push(Routes.scanner),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.borderColor),
+                            ),
+                            child: const Icon(Icons.qr_code_scanner, size: 20, color: AppColors.navy),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -106,12 +124,55 @@ class HomeScreen extends ConsumerWidget {
             ),
             data: (events) {
               if (events.isEmpty) {
-                return const SliverFillRemaining(
+                return SliverFillRemaining(
                   child: Center(
-                    child: SerifItalic(
-                      'No events yet. Check back soon.',
-                      size: 15,
-                      color: AppColors.textMuted,
+                    child: Padding(
+                      padding: const EdgeInsets.all(40),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              color: AppColors.low,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Icon(
+                              Icons.event_outlined,
+                              size: 36,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          const Display('No events yet', size: 22),
+                          const SizedBox(height: 10),
+                          const SerifItalic(
+                            'Events published by organisers will appear here. Check back soon.',
+                            size: 14,
+                            color: AppColors.textMuted,
+                          ),
+                          const SizedBox(height: 28),
+                          GestureDetector(
+                            onTap: () => ref.invalidate(publicEventsProvider),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: AppColors.deep,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Text(
+                                'Refresh',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 );

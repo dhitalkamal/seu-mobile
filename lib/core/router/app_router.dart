@@ -72,6 +72,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => EventDetailScreen(eventId: state.pathParameters['id']!),
       ),
       GoRoute(path: Routes.scanner, builder: (_, __) => const ScannerScreen()),
+      // Notifications pushed from app bar — no bottom tab
+      GoRoute(path: Routes.notifications, builder: (_, __) => const NotificationsScreen()),
       ShellRoute(
         builder: (_, __, child) => MainShell(child: child),
         routes: [
@@ -79,7 +81,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: Routes.search, builder: (_, __) => const SearchScreen()),
           GoRoute(path: Routes.saved, builder: (_, __) => const SavedScreen()),
           GoRoute(path: Routes.tickets, builder: (_, __) => const TicketsScreen()),
-          GoRoute(path: Routes.notifications, builder: (_, __) => const NotificationsScreen()),
           GoRoute(path: Routes.profile, builder: (_, __) => const ProfileScreen()),
         ],
       ),
