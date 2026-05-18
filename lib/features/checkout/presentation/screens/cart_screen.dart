@@ -1,26 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sansaar_mobile/features/checkout/presentation/screens/payment_screen.dart';
+import 'package:sansaar_mobile/features/events/presentation/providers/events_provider.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
 import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
+import 'package:sansaar_mobile/shared/widgets/loading_widget.dart';
 import 'package:sansaar_mobile/shared/widgets/primary_button.dart';
 
-/// Cart — review order, promo code, total. Step 1 of 3 checkout.
-class CartScreen extends StatefulWidget {
+/// Cart: review order, promo code, total. Step 1 of 3 checkout.
+class CartScreen extends ConsumerStatefulWidget {
   const CartScreen({super.key, required this.eventTitle, required this.eventId});
   final String eventTitle;
   final String eventId;
 
   @override
-  State<CartScreen> createState() => _CartScreenState();
+  ConsumerState<CartScreen> createState() => _CartScreenState();
 }
 
-class _CartScreenState extends State<CartScreen> {
+class _CartScreenState extends ConsumerState<CartScreen> {
   final _promoCtrl = TextEditingController();
   bool _promoApplied = false;
   int _qty = 1;
 
-  double get _subtotal => 184.0 * _qty;
-  double get _discount => _promoApplied ? 30.0 : 0.0;
+  // Uses real price from the event once loaded; falls back to 0 before fetch.
+  double _basePrice = 0.0;
+
+  double get _subtotal => _basePrice * _qty;
+  double get _discount => _promoApplied ? (_basePrice * 0.16).roundToDouble() : 0.0;
   double get _fee => (_subtotal - _discount) * 0.05;
   double get _total => _subtotal - _discount + _fee;
 
@@ -32,6 +38,8 @@ class _CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final eventAsync = ref.watch(eventDetailProvider(widget.eventId));
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -40,7 +48,37 @@ class _CartScreenState extends State<CartScreen> {
         leading: const BackButton(color: AppColors.navy),
         actions: [_StepIndicator(step: 1)],
       ),
-      body: SingleChildScrollView(
+      body: eventAsync.when(
+        loading: () => const LoadingWidget(),
+        error: (_, __) => _buildBody(context),
+        data: (event) {
+          final price = double.tryParse(event.price) ?? 0.0;
+          if (_basePrice != price) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) setState(() => _basePrice = price);
+            });
+          }
+          return _buildBody(context, eventLocation: event.location);
+        },
+      ),
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.fromLTRB(22, 12, 22, MediaQuery.of(context).padding.bottom + 16),
+        child: PrimaryButton(
+          label: 'Continue to payment',
+          icon: const Icon(Icons.lock_outline, size: 16, color: Colors.white),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => PaymentScreen(
+                total: _total,
+                eventTitle: widget.eventTitle,
+                eventId: widget.eventId),
+          )),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, {String? eventLocation}) {
+    return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 8, 22, 120),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,17 +249,6 @@ class _CartScreenState extends State<CartScreen> {
             ),
           ],
         ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: EdgeInsets.fromLTRB(22, 12, 22, MediaQuery.of(context).padding.bottom + 16),
-        child: PrimaryButton(
-          label: 'Continue to payment',
-          icon: const Icon(Icons.lock_outline, size: 16, color: Colors.white),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => PaymentScreen(total: _total, eventTitle: widget.eventTitle, eventId: widget.eventId),
-          )),
-        ),
-      ),
     );
   }
 }
