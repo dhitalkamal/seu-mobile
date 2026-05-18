@@ -1,27 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sansaar_mobile/features/checkout/presentation/providers/checkout_provider.dart';
 import 'package:sansaar_mobile/features/checkout/presentation/screens/confirmation_screen.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
 import 'package:sansaar_mobile/shared/widgets/eyebrow.dart';
 import 'package:sansaar_mobile/shared/widgets/primary_button.dart';
 
-/// Payment gateway — Khalti, eSewa, PayPal, Stripe. Step 2 of 3 checkout.
-class PaymentScreen extends StatefulWidget {
+/// Payment gateway - Khalti, eSewa, PayPal, Stripe. Step 2 of 3 checkout.
+class PaymentScreen extends ConsumerStatefulWidget {
   const PaymentScreen({
     super.key,
     required this.total,
+    required this.subtotal,
     required this.eventTitle,
     required this.eventId,
+    required this.quantity,
+    required this.promo,
   });
 
   final double total;
+  final double subtotal;
   final String eventTitle;
   final String eventId;
+  final int quantity;
+  final PromoState promo;
 
   @override
-  State<PaymentScreen> createState() => _PaymentScreenState();
+  ConsumerState<PaymentScreen> createState() => _PaymentScreenState();
 }
 
-class _PaymentScreenState extends State<PaymentScreen> {
+class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   String _selected = 'khalti';
   bool _loading = false;
 
@@ -30,46 +38,46 @@ class _PaymentScreenState extends State<PaymentScreen> {
     _PaymentMethod(
       id: 'khalti',
       name: 'Khalti',
-      subtitle: 'Wallet · Mobile banking · IPS',
+      subtitle: 'Wallet - Mobile banking - IPS',
       letter: 'K',
       color: Color(0xFF5C2D91),
       shadowColor: Color(0x4D5C2D91),
       chips: ['INSTANT', 'NO FEE'],
       region: 'Nepal',
-      regionFlag: '🇳🇵',
+      regionFlag: 'NP',
     ),
     _PaymentMethod(
       id: 'esewa',
       name: 'eSewa',
-      subtitle: 'Wallet · Bank transfer · QR pay',
+      subtitle: 'Wallet - Bank transfer - QR pay',
       letter: 'e',
       color: Color(0xFF60BB46),
       shadowColor: Color(0x4D60BB46),
       chips: ['POPULAR', 'FAST'],
       region: 'Nepal',
-      regionFlag: '🇳🇵',
+      regionFlag: 'NP',
     ),
     _PaymentMethod(
       id: 'paypal',
       name: 'PayPal',
-      subtitle: 'Card · Balance · Buy now pay later',
+      subtitle: 'Card - Balance - Buy now pay later',
       letter: 'P',
       color: Color(0xFF003087),
       shadowColor: Color(0x4D003087),
       chips: ['GLOBAL', 'BUYER PROTECTION'],
       region: 'International',
-      regionFlag: '🌐',
+      regionFlag: 'INT',
     ),
     _PaymentMethod(
       id: 'stripe',
       name: 'Stripe',
-      subtitle: 'Visa · Mastercard · Apple Pay',
+      subtitle: 'Visa - Mastercard - Apple Pay',
       letter: 'S',
       color: Color(0xFF635BFF),
       shadowColor: Color(0x4D635BFF),
       chips: ['3D SECURE', 'AUTO RETRY'],
       region: 'International',
-      regionFlag: '🌐',
+      regionFlag: 'INT',
     ),
   ];
 
@@ -103,7 +111,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             const SizedBox(height: 24),
 
             // Nepal wallets
-            const Eyebrow('🇳🇵  NEPAL WALLETS', color: AppColors.textMuted, dot: false),
+            const Eyebrow('NP  NEPAL WALLETS', color: AppColors.textMuted, dot: false),
             const SizedBox(height: 10),
             ...nepal.map(
               (m) => Padding(
@@ -119,7 +127,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             const SizedBox(height: 8),
 
             // International
-            const Eyebrow('🌐  INTERNATIONAL', color: AppColors.textMuted, dot: false),
+            const Eyebrow('INT  INTERNATIONAL', color: AppColors.textMuted, dot: false),
             const SizedBox(height: 10),
             ...intl.map(
               (m) => Padding(
@@ -235,18 +243,35 @@ class _PaymentScreenState extends State<PaymentScreen> {
         padding: EdgeInsets.fromLTRB(
             22, 12, 22, MediaQuery.of(context).padding.bottom + 16),
         child: PrimaryButton(
-          label: 'Pay \$${widget.total.toStringAsFixed(2)} · $_selectedName',
+          label: 'Pay \$${widget.total.toStringAsFixed(2)} via $_selectedName',
           icon: const Icon(Icons.lock_outline, size: 16, color: Colors.white),
           loading: _loading,
           onPressed: () async {
             setState(() => _loading = true);
-            await Future.delayed(const Duration(seconds: 1));
-            if (!mounted) return;
-            setState(() => _loading = false);
-            Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => ConfirmationScreen(
-                  eventTitle: widget.eventTitle, eventId: widget.eventId),
-            ));
+            try {
+              final order = await ref.read(checkoutProvider.notifier).checkout(
+                    eventId: widget.eventId,
+                    subtotal: widget.subtotal,
+                    gateway: _selected,
+                    quantity: widget.quantity,
+                    promo: widget.promo,
+                  );
+              if (!mounted) return;
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => ConfirmationScreen(
+                  eventTitle: widget.eventTitle,
+                  registrationCode: order.registrationCode,
+                  orderId: order.orderId,
+                ),
+              ));
+            } on Exception catch (e) {
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+              );
+            } finally {
+              if (mounted) setState(() => _loading = false);
+            }
           },
         ),
       ),
@@ -254,7 +279,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 }
 
-// ── Payment option card ────────────────────────────────────────────────────────
+// * Payment option card
 
 class _PaymentOption extends StatelessWidget {
   const _PaymentOption({
@@ -349,7 +374,7 @@ class _PaymentOption extends StatelessWidget {
   }
 }
 
-// ── Coloured method badge (logo square) ───────────────────────────────────────
+// * Coloured method badge
 
 class _MethodBadge extends StatelessWidget {
   const _MethodBadge({required this.method});
@@ -380,7 +405,7 @@ class _MethodBadge extends StatelessWidget {
   }
 }
 
-// ── Step dots ─────────────────────────────────────────────────────────────────
+// * Step dots
 
 class _StepDots extends StatelessWidget {
   const _StepDots({required this.step});
@@ -408,7 +433,7 @@ class _StepDots extends StatelessWidget {
   }
 }
 
-// ── Data class ────────────────────────────────────────────────────────────────
+// * Data class
 
 class _PaymentMethod {
   const _PaymentMethod({

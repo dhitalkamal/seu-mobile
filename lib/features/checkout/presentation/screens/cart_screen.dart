@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sansaar_mobile/features/checkout/presentation/providers/checkout_provider.dart';
 import 'package:sansaar_mobile/features/checkout/presentation/screens/payment_screen.dart';
 import 'package:sansaar_mobile/features/events/presentation/providers/events_provider.dart';
 import 'package:sansaar_mobile/shared/theme/app_colors.dart';
@@ -19,14 +20,16 @@ class CartScreen extends ConsumerStatefulWidget {
 
 class _CartScreenState extends ConsumerState<CartScreen> {
   final _promoCtrl = TextEditingController();
-  bool _promoApplied = false;
+  PromoState _promo = const PromoState();
+  bool _validatingPromo = false;
   int _qty = 1;
 
   // Uses real price from the event once loaded; falls back to 0 before fetch.
   double _basePrice = 0.0;
 
   double get _subtotal => _basePrice * _qty;
-  double get _discount => _promoApplied ? (_basePrice * 0.16).roundToDouble() : 0.0;
+  double get _discount => _promo.discountFor(_subtotal);
+  bool get _promoApplied => _promo.isValid;
   double get _fee => (_subtotal - _discount) * 0.05;
   double get _total => _subtotal - _discount + _fee;
 
@@ -68,9 +71,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           icon: const Icon(Icons.lock_outline, size: 16, color: Colors.white),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => PaymentScreen(
-                total: _total,
-                eventTitle: widget.eventTitle,
-                eventId: widget.eventId),
+              total: _total,
+              subtotal: _subtotal,
+              eventTitle: widget.eventTitle,
+              eventId: widget.eventId,
+              quantity: _qty,
+              promo: _promo,
+            ),
           )),
         ),
       ),
@@ -174,11 +181,34 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       ),
                       const SizedBox(width: 8),
                       GestureDetector(
-                        onTap: () => setState(() => _promoApplied = !_promoApplied),
+                        onTap: () async {
+                          if (_promo.isValid) {
+                            setState(() => _promo = const PromoState());
+                            _promoCtrl.clear();
+                            return;
+                          }
+                          final code = _promoCtrl.text.trim();
+                          if (code.isEmpty) return;
+                          setState(() => _validatingPromo = true);
+                          final notifier = ref.read(checkoutProvider.notifier);
+                          final result = await notifier.validatePromo(code);
+                          if (!mounted) return;
+                          setState(() {
+                            _promo = result;
+                            _validatingPromo = false;
+                          });
+                          if (!result.isValid) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Invalid or expired promo code.')),
+                            );
+                          }
+                        },
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                           decoration: BoxDecoration(color: AppColors.deep, borderRadius: BorderRadius.circular(10)),
-                          child: Text(_promoApplied ? 'Remove' : 'Apply', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                          child: _validatingPromo
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : Text(_promoApplied ? 'Remove' : 'Apply', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
                         ),
                       ),
                     ],
@@ -209,7 +239,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               child: Column(
                 children: [
                   _PriceRow(label: 'Subtotal · $_qty × \$184', value: '\$${_subtotal.toStringAsFixed(2)}', valueColor: AppColors.textSecondary),
-                  if (_promoApplied) _PriceRow(label: 'Early-bird discount', value: '−\$${_discount.toStringAsFixed(2)}', valueColor: AppColors.coral),
+                  if (_promoApplied) _PriceRow(label: '${_promo.code ?? "Promo"} discount', value: '−\$${_discount.toStringAsFixed(2)}', valueColor: AppColors.coral),
                   _PriceRow(label: 'Platform fee · 5%', value: '\$${_fee.toStringAsFixed(2)}', valueColor: AppColors.textSecondary),
                   const Divider(height: 20, color: AppColors.borderColor),
                   Row(
