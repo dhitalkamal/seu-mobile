@@ -60,9 +60,9 @@ class Routes {
   static const account = '/account';
   static const institution = '/institutions';
 
-  /// Build a URL for the institution screen with organiser name and ID.
-  static String institutionRoute({required String name, required String organiserId}) =>
-      '/institutions?name=${Uri.encodeComponent(name)}&organiserId=${Uri.encodeComponent(organiserId)}';
+  /// Build a URL for the institution screen with organizer name and ID.
+  static String institutionRoute({required String name, required String organizerId}) =>
+      '/institutions?name=${Uri.encodeComponent(name)}&organizerId=${Uri.encodeComponent(organizerId)}';
 
   static const following = '/following';
   static String cart(String eventId, String eventTitle) =>
@@ -185,7 +185,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.institution,
         builder: (_, state) => InstitutionScreen(
           name: state.uri.queryParameters['name'],
-          organiserId: state.uri.queryParameters['organiserId'],
+          organizerId: state.uri.queryParameters['organizerId'],
         ),
       ),
       GoRoute(path: Routes.following, builder: (_, _) => const FollowingScreen()),

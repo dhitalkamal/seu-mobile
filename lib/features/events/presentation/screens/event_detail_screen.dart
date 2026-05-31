@@ -124,7 +124,7 @@ class EventDetailScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 22),
 
-                      // info rows including tappable organiser link
+                      // info rows including tappable organizer link
                       _InfoCard(children: [
                         _InfoRow(icon: Icons.calendar_today_outlined, label: 'Date', value: dateStr),
                         _InfoRow(
@@ -138,8 +138,8 @@ class EventDetailScreen extends ConsumerWidget {
                           label: 'Capacity',
                           value: '${event.registeredCount} / ${event.capacity} registered',
                         ),
-                        // tapping organiser row opens the institution screen
-                        _OrganiserRow(event: event),
+                        // tapping organizer row opens the institution screen
+                        _OrganizerRow(event: event),
                       ]),
                       const SizedBox(height: 22),
 
@@ -247,9 +247,9 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-/// Tappable organiser row that navigates to the institution screen.
-class _OrganiserRow extends StatelessWidget {
-  const _OrganiserRow({required this.event});
+/// Tappable organizer row that navigates to the institution screen.
+class _OrganizerRow extends StatelessWidget {
+  const _OrganizerRow({required this.event});
   final Event event;
 
   @override
@@ -258,7 +258,7 @@ class _OrganiserRow extends StatelessWidget {
       onTap: () => context.push(
         Routes.institutionRoute(
           name: event.title,
-          organiserId: event.organiserId,
+          organizerId: event.organizerId,
         ),
       ),
       child: Padding(
@@ -278,7 +278,7 @@ class _OrganiserRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'View organiser',
+                          'View organizer',
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,

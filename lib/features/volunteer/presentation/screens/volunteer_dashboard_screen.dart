@@ -42,9 +42,9 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
   Widget build(BuildContext context) {
     final shift = widget.shift;
     final statsAsync = ref.watch(eventCheckInStatsProvider(shift.eventId));
-    final dateStr = DateFormat('EEEE, MMM d').format(shift.startTime);
-    final startT = DateFormat('h:mm a').format(shift.startTime);
-    final endT = DateFormat('h:mm a').format(shift.endTime);
+    final dateStr = DateFormat('EEEE, MMM d').format(shift.startsAt);
+    final startT = DateFormat('h:mm a').format(shift.startsAt);
+    final endT = DateFormat('h:mm a').format(shift.endsAt);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -109,7 +109,7 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
                   const MonoLabel('SHIFT', size: 10, color: AppColors.gold, tracking: 1.2),
                   const SizedBox(height: 8),
                   Text(
-                    shift.role,
+                    shift.description ?? "Volunteer",
                     style: const TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
@@ -126,7 +126,7 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
                     children: [
                       _InfoPill(icon: Icons.event_outlined, label: dateStr),
                       _InfoPill(icon: Icons.schedule_outlined, label: '$startT to $endT'),
-                      _InfoPill(icon: Icons.place_outlined, label: shift.location),
+                      _InfoPill(icon: Icons.place_outlined, label: shift.location ?? "TBD"),
                     ],
                   ),
                 ],
@@ -189,7 +189,7 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              shift.coordinatorName,
+                              "Coordinator",
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -197,7 +197,7 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
                               ),
                             ),
                             Text(
-                              shift.coordinatorPhone,
+                              "",
                               style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                             ),
                           ],
@@ -205,7 +205,7 @@ class _VolunteerDashboardScreenState extends ConsumerState<VolunteerDashboardScr
                       ),
                       // tapping this button dials the coordinator
                       GestureDetector(
-                        onTap: () => _callCoordinator(shift.coordinatorPhone),
+                        onTap: () => _callCoordinator(""),
                         child: Container(
                           width: 36,
                           height: 36,

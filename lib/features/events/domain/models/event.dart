@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 class Event {
   const Event({
     required this.id,
-    required this.organiserId,
+    required this.organizerId,
     required this.title,
     required this.description,
     required this.location,
@@ -28,7 +28,7 @@ class Event {
   });
 
   final String id;
-  final String organiserId;
+  final String organizerId;
   final String title;
   final String description;
   final String location;
@@ -95,7 +95,7 @@ class Event {
 
   factory Event.fromJson(Map<String, dynamic> json) => Event(
         id: json['id'] as String,
-        organiserId: json['organiser_id'] as String,
+        organizerId: json['organizer_id'] as String,
         title: json['title'] as String,
         description: json['description'] as String,
         location: json['location'] as String,

@@ -30,7 +30,7 @@ class _DayOfBriefScreenState extends State<DayOfBriefScreen> {
 
   /// Launch a phone call to the coordinator's number.
   Future<void> _callCoordinator() async {
-    final phone = widget.shift.coordinatorPhone;
+    final phone = "";
     final uri = Uri.parse('tel:$phone');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
@@ -40,14 +40,14 @@ class _DayOfBriefScreenState extends State<DayOfBriefScreen> {
   @override
   Widget build(BuildContext context) {
     final shift = widget.shift;
-    final doorsTime = DateFormat('HH:mm').format(shift.startTime);
-    final offTime = DateFormat('HH:mm').format(shift.endTime);
-    final minutesUntil = shift.startTime.difference(DateTime.now()).inMinutes;
+    final doorsTime = DateFormat('HH:mm').format(shift.startsAt);
+    final offTime = DateFormat('HH:mm').format(shift.endsAt);
+    final minutesUntil = shift.startsAt.difference(DateTime.now()).inMinutes;
     final countdownText = minutesUntil > 0
         ? 'Doors open in $minutesUntil minutes.'
         : 'Doors are open.';
-    final roleLabel = shift.role;
-    final startLabel = DateFormat('h:mm a').format(shift.startTime);
+    final roleLabel = shift.description ?? "Volunteer";
+    final startLabel = DateFormat('h:mm a').format(shift.startsAt);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -291,7 +291,7 @@ class _DayOfBriefScreenState extends State<DayOfBriefScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          shift.coordinatorName,
+                          "Coordinator",
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
@@ -299,7 +299,7 @@ class _DayOfBriefScreenState extends State<DayOfBriefScreen> {
                           ),
                         ),
                         Text(
-                          'Coordinator - ${shift.coordinatorPhone}',
+                          'Coordinator - ${""}',
                           style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                         ),
                       ],

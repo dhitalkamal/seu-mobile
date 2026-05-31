@@ -200,7 +200,7 @@ class LiveEventScreen extends ConsumerWidget {
                             SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                "Detailed session schedule will appear here when the organiser publishes it.",
+                                "Detailed session schedule will appear here when the organizer publishes it.",
                                 style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontStyle: FontStyle.italic),
                               ),
                             ),
@@ -229,7 +229,7 @@ class LiveEventScreen extends ConsumerWidget {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text("Ask a question", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                            Text("Submit a question for the organisers", style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                            Text("Submit a question for the organizers", style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
                           ]),
                         ),
                         Icon(Icons.chevron_right, size: 20, color: AppColors.gold),

@@ -24,17 +24,22 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
         await TokenStorage.clear();
         return null;
       }
-      // Rethrow so Riverpod shows error state — user can retry.
+      // Rethrow so Riverpod shows error state - user can retry.
       rethrow;
     } catch (_) {
-      // Network / timeout / DNS errors — don't clear tokens.
+      // Network / timeout / DNS errors - don't clear tokens.
       // Rethrow so the UI can show a retry option.
       rethrow;
     }
   }
 
-  Future<({bool mfaRequired, String? userId})> login(String email, String password) async {
-    final result = await ref.read(authRepositoryProvider).login(email, password);
+  Future<({bool mfaRequired, String? userId})> login(
+    String email,
+    String password,
+  ) async {
+    final result = await ref
+        .read(authRepositoryProvider)
+        .login(email, password);
     if (!result.mfaRequired && result.user != null) {
       state = AsyncData(result.user);
       // register push token after successful login
@@ -44,7 +49,9 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
   }
 
   Future<void> completeMfaChallenge(String userId, String code) async {
-    await ref.read(authRepositoryProvider).mfaChallenge(userId: userId, code: code);
+    await ref
+        .read(authRepositoryProvider)
+        .mfaChallenge(userId: userId, code: code);
     final profile = await ref.read(authRepositoryProvider).getProfile();
     state = AsyncData(profile);
     // register push token after MFA completes
@@ -64,15 +71,25 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
     state = const AsyncData(null);
   }
 
+  /// Wipes the local session without calling the logout endpoint.
+  ///
+  /// Used when a token refresh fails and we need to force the user back
+  /// to login without an additional network round-trip.
+  void clearSession() {
+    state = const AsyncData(null);
+  }
+
   Future<void> refreshProfile() async {
     final profile = await ref.read(authRepositoryProvider).getProfile();
     state = AsyncData(profile);
   }
 }
 
-final authProvider = AsyncNotifierProvider<AuthNotifier, AppUser?>(AuthNotifier.new);
+final authProvider = AsyncNotifierProvider<AuthNotifier, AppUser?>(
+  AuthNotifier.new,
+);
 
-/// Convenience selector — true when a user is signed in.
+/// Convenience selector - true when a user is signed in.
 final isAuthenticatedProvider = Provider<bool>((ref) {
   return ref.watch(authProvider).valueOrNull != null;
 });

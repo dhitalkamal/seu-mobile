@@ -19,7 +19,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final eventsAsync = ref.watch(publicEventsProvider((search: null, isFree: null, isOnline: null, organiserId: null)));
+    final eventsAsync = ref.watch(publicEventsProvider((search: null, isFree: null, isOnline: null, organizerId: null)));
     final user = ref.watch(authProvider).valueOrNull;
     final now = DateTime.now();
     final dateStr = DateFormat('EEE MMM d').format(now).toUpperCase();
@@ -523,7 +523,7 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 20),
             const Display('No events yet', size: 22),
             const SizedBox(height: 10),
-            const SerifItalic('Events published by organisers will appear here.', size: 14, color: AppColors.textMuted),
+            const SerifItalic('Events published by organizers will appear here.', size: 14, color: AppColors.textMuted),
             const SizedBox(height: 28),
             GestureDetector(
               onTap: onRefresh,

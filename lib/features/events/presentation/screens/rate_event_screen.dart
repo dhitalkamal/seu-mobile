@@ -10,7 +10,7 @@ import "package:mobile/shared/theme/app_colors.dart";
 import "package:mobile/shared/widgets/eyebrow.dart";
 import "package:mobile/shared/widgets/primary_button.dart";
 
-/// Post-event rating - stars, highlight tags, optional note to organisers.
+/// Post-event rating - stars, highlight tags, optional note to organizers.
 /// Calls the backend reviews API. Falls back to SharedPreferences if offline.
 class RateEventScreen extends ConsumerStatefulWidget {
   const RateEventScreen({super.key, required this.eventTitle, this.eventId});
@@ -124,7 +124,7 @@ class _RateEventScreenState extends ConsumerState<RateEventScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const SerifItalic("Your honest feedback helps organisers plan better events.", size: 14),
+            const SerifItalic("Your honest feedback helps organizers plan better events.", size: 14),
             const SizedBox(height: 22),
 
             // event card + stars
@@ -203,7 +203,7 @@ class _RateEventScreenState extends ConsumerState<RateEventScreen> {
                 maxLines: 4,
                 style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
                 decoration: const InputDecoration(
-                  hintText: "Share your thoughts with the organiser...",
+                  hintText: "Share your thoughts with the organizer...",
                   hintStyle: TextStyle(color: AppColors.textHint, fontSize: 13),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.all(14),

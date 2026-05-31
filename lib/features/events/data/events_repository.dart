@@ -11,13 +11,13 @@ class EventsRepository {
   const EventsRepository(this._dio);
   final Dio _dio;
 
-  Future<List<Event>> listPublicEvents({String? search, bool? isFree, bool? isOnline, String? organiserId}) async {
+  Future<List<Event>> listPublicEvents({String? search, bool? isFree, bool? isOnline, String? organizerId}) async {
     try {
       final params = <String, dynamic>{};
       if (search != null && search.isNotEmpty) params["search"] = search;
       if (isFree != null) params["is_free"] = isFree;
       if (isOnline != null) params["is_online"] = isOnline;
-      if (organiserId != null) params["organiser_id"] = organiserId;
+      if (organizerId != null) params["organizer_id"] = organizerId;
       final res = await _dio.get("/event/api/v1/events/", queryParameters: params);
       final raw = res.data['data'];
       final results = (raw is List ? raw : (raw is Map ? raw['results'] ?? [] : [])) as List;

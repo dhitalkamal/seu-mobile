@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/api/api_client.dart';
+import 'package:mobile/core/error/api_exception.dart';
 import 'package:mobile/features/checkout/domain/models/order_result.dart';
 import 'package:uuid/uuid.dart';
 
@@ -23,7 +24,11 @@ class CheckoutRepository {
         '/participation/api/v1/registrations/',
         data: {'event_id': eventId, 'quantity': quantity},
       );
-      return res.data['data'] as Map<String, dynamic>;
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return rawData;
     } on DioException catch (e) {
       throwApiException(e);
     }
@@ -33,7 +38,12 @@ class CheckoutRepository {
   Future<Map<String, dynamic>?> validatePromoCode(String code) async {
     try {
       final res = await _dio.get('/payment/api/v1/promo-codes/$code/validate/');
-      return res.data['data'] as Map<String, dynamic>?;
+      final rawData = res.data['data'];
+      if (rawData == null) return null;
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return rawData;
     } on DioException catch (e) {
       if (e.response?.statusCode == 422 || e.response?.statusCode == 404) {
         return null;
@@ -61,9 +71,12 @@ class CheckoutRepository {
         if (promoCode != null && promoCode.isNotEmpty) 'promo_code': promoCode,
       };
       final res = await _dio.post('/payment/api/v1/orders/', data: body);
-      final order = res.data['data'] as Map<String, dynamic>;
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
       return OrderResult.fromOrderAndRegistration(
-        order: order,
+        order: rawData,
         registrationCode: registrationCode,
       );
     } on DioException catch (e) {

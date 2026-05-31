@@ -147,16 +147,6 @@ class ProfileScreen extends ConsumerWidget {
                             ]),
                             const SizedBox(height: 14),
                             _MenuSection(items: [
-                              _MenuRow(
-                                icon: Icons.volunteer_activism_outlined,
-                                label: 'Become a volunteer',
-                                badgeWidget: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(color: AppColors.coral, borderRadius: BorderRadius.circular(4)),
-                                  child: const Text('New', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white)),
-                                ),
-                                onTap: () => context.push(Routes.volunteerApply),
-                              ),
                               _MenuRow(icon: Icons.favorite_border, label: 'Following', onTap: () => context.push(Routes.following)),
                               _MenuRow(icon: Icons.bookmark_outline, label: 'Saved', badge: savedCount > 0 ? '$savedCount' : null, onTap: () => context.go(Routes.saved)),
                             ]),
@@ -226,6 +216,9 @@ class ProfileScreen extends ConsumerWidget {
         parentRef: ref,
         initialFirstName: user.firstName,
         initialLastName: user.lastName,
+        initialPhone: user.phone ?? '',
+        initialBio: user.bio ?? '',
+        initialAvatarUrl: user.avatarUrl ?? '',
       ),
     );
   }
@@ -479,11 +472,17 @@ class _EditProfileSheet extends ConsumerStatefulWidget {
     required this.parentRef,
     required this.initialFirstName,
     required this.initialLastName,
+    required this.initialPhone,
+    required this.initialBio,
+    required this.initialAvatarUrl,
   });
 
   final WidgetRef parentRef;
   final String initialFirstName;
   final String initialLastName;
+  final String initialPhone;
+  final String initialBio;
+  final String initialAvatarUrl;
 
   @override
   ConsumerState<_EditProfileSheet> createState() => _EditProfileSheetState();
@@ -492,6 +491,9 @@ class _EditProfileSheet extends ConsumerStatefulWidget {
 class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
   late final TextEditingController _firstName;
   late final TextEditingController _lastName;
+  late final TextEditingController _phone;
+  late final TextEditingController _bio;
+  late final TextEditingController _avatarUrl;
   bool _loading = false;
   String? _error;
 
@@ -500,12 +502,18 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
     super.initState();
     _firstName = TextEditingController(text: widget.initialFirstName);
     _lastName = TextEditingController(text: widget.initialLastName);
+    _phone = TextEditingController(text: widget.initialPhone);
+    _bio = TextEditingController(text: widget.initialBio);
+    _avatarUrl = TextEditingController(text: widget.initialAvatarUrl);
   }
 
   @override
   void dispose() {
     _firstName.dispose();
     _lastName.dispose();
+    _phone.dispose();
+    _bio.dispose();
+    _avatarUrl.dispose();
     super.dispose();
   }
 
@@ -515,8 +523,10 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
       await ref.read(authRepositoryProvider).updateProfile(
         firstName: _firstName.text.trim(),
         lastName: _lastName.text.trim(),
+        phone: _phone.text.trim().isNotEmpty ? _phone.text.trim() : null,
+        bio: _bio.text.trim().isNotEmpty ? _bio.text.trim() : null,
+        avatarUrl: _avatarUrl.text.trim().isNotEmpty ? _avatarUrl.text.trim() : null,
       );
-      // refresh the auth state so the profile header rebuilds with new name
       await widget.parentRef.read(authProvider.notifier).refreshProfile();
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -539,31 +549,57 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
         top: 24,
         bottom: MediaQuery.of(context).viewInsets.bottom + 32,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Display('Edit profile', size: 22),
-          const SizedBox(height: 20),
-          AppTextField(
-            controller: _firstName,
-            label: 'First name',
-            textInputAction: TextInputAction.next,
-          ),
-          const SizedBox(height: 12),
-          AppTextField(
-            controller: _lastName,
-            label: 'Last name',
-            textInputAction: TextInputAction.done,
-            onFieldSubmitted: (_) => _submit(),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!, style: const TextStyle(color: AppColors.coral, fontSize: 13)),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Display('Edit profile', size: 22),
+            const SizedBox(height: 20),
+            AppTextField(
+              controller: _firstName,
+              label: 'First name',
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            AppTextField(
+              controller: _lastName,
+              label: 'Last name',
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            AppTextField(
+              controller: _phone,
+              label: 'Phone',
+              hint: '+977 9800000000',
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            AppTextField(
+              controller: _bio,
+              label: 'Bio',
+              hint: 'Tell us about yourself...',
+              maxLines: 3,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            AppTextField(
+              controller: _avatarUrl,
+              label: 'Avatar URL',
+              hint: 'https://example.com/photo.jpg',
+              keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _submit(),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: const TextStyle(color: AppColors.coral, fontSize: 13)),
+            ],
+            const SizedBox(height: 20),
+            PrimaryButton(label: 'Save changes', onPressed: _submit, loading: _loading),
           ],
-          const SizedBox(height: 20),
-          PrimaryButton(label: 'Save changes', onPressed: _submit, loading: _loading),
-        ],
+        ),
       ),
     );
   }

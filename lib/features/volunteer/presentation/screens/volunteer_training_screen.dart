@@ -65,7 +65,7 @@ class VolunteerTrainingScreen extends StatelessWidget {
         'Stay calm and professional at all times - you represent the event.',
         'Lost ticket: ask for a photo ID and look up the attendee by name in the volunteer portal.',
         'Access issue: do not grant entry without confirmation from a coordinator.',
-        'Complaints: listen, acknowledge, and direct to the organiser table.',
+        'Complaints: listen, acknowledge, and direct to the organizer table.',
         'Capacity issues: immediately radio your zone coordinator before turning anyone away.',
         'Medical concern: call the on-site first-aid team via radio channel 3.',
         'Disturbance: do not physically intervene - call security via radio channel 1.',

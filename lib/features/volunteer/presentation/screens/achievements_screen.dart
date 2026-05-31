@@ -52,10 +52,10 @@ class _AchievementsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final completed = shifts.where((s) => s.status == 'completed').toList();
+    final completed = shifts.where((s) => s.isPast).toList();
     double totalHours = 0;
     for (final s in completed) {
-      totalHours += s.endTime.difference(s.startTime).inMinutes / 60;
+      totalHours += s.endsAt.difference(s.startsAt).inMinutes / 60;
     }
     final uniqueEvents = completed.map((s) => s.eventId).toSet().length;
 

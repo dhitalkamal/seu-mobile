@@ -5,18 +5,18 @@ import 'package:mobile/shared/theme/app_colors.dart';
 import 'package:mobile/shared/widgets/event_image.dart';
 import 'package:mobile/shared/widgets/eyebrow.dart';
 
-/// Organization / organiser profile screen.
+/// Organization / organizer profile screen.
 /// Shows the org name, initial avatar, and a list of their published events
-/// fetched via the events API filtered by organiser_id.
+/// fetched via the events API filtered by organizer_id.
 class InstitutionScreen extends ConsumerWidget {
-  const InstitutionScreen({super.key, this.name, this.organiserId});
+  const InstitutionScreen({super.key, this.name, this.organizerId});
   final String? name;
-  final String? organiserId;
+  final String? organizerId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final eventsAsync = organiserId != null
-        ? ref.watch(publicEventsProvider((search: null, isFree: null, isOnline: null, organiserId: organiserId)))
+    final eventsAsync = organizerId != null
+        ? ref.watch(publicEventsProvider((search: null, isFree: null, isOnline: null, organizerId: organizerId)))
         : null;
 
     final initial = name != null && name!.isNotEmpty ? name![0].toUpperCase() : 'O';
@@ -106,14 +106,14 @@ class InstitutionScreen extends ConsumerWidget {
                         Display(name ?? 'Organization', size: 24),
                         const SizedBox(height: 6),
                         const Text(
-                          'Event organiser',
+                          'Event organizer',
                           style: TextStyle(fontSize: 14, color: AppColors.textMuted),
                         ),
                       ],
                     ),
                   ),
 
-                  // events by this organiser
+                  // events by this organizer
                   const Eyebrow('EVENTS', color: AppColors.gold),
                   const SizedBox(height: 12),
                 ],
@@ -134,7 +134,7 @@ class InstitutionScreen extends ConsumerWidget {
                     border: Border.all(color: AppColors.borderColor),
                   ),
                   child: const Center(
-                    child: Text('No organiser information available.', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                    child: Text('No organizer information available.', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
                   ),
                 ),
               ),

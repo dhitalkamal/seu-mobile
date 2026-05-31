@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/api/api_client.dart';
+import 'package:mobile/core/error/api_exception.dart';
 import 'package:mobile/features/registration/domain/models/registration.dart';
 import 'package:mobile/features/registration/domain/models/wallet_pass.dart';
 
@@ -40,7 +41,11 @@ class RegistrationRepository {
         '/participation/api/v1/registrations/',
         data: body,
       );
-      return res.data['data'] as Map<String, dynamic>;
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return rawData;
     } on DioException catch (e) {
       throwApiException(e);
     }
@@ -53,7 +58,11 @@ class RegistrationRepository {
         '/participation/api/v1/registrations/cancel/',
         data: {'registration_id': registrationId},
       );
-      return Registration.fromJson(res.data['data'] as Map<String, dynamic>);
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return Registration.fromJson(rawData);
     } on DioException catch (e) {
       throwApiException(e);
     }
@@ -69,7 +78,11 @@ class RegistrationRepository {
         '/participation/api/v1/check-in/',
         data: {'registration_code': registrationCode, 'method': method},
       );
-      return res.data['data'] as Map<String, dynamic>;
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return rawData;
     } on DioException catch (e) {
       throwApiException(e);
     }
@@ -86,7 +99,11 @@ class RegistrationRepository {
       final res = await _dio.get(
         '/participation/api/v1/registrations/$registrationId/wallet/$passType/',
       );
-      return WalletPass.fromJson(res.data['data'] as Map<String, dynamic>);
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return WalletPass.fromJson(rawData);
     } on DioException catch (e) {
       throwApiException(e);
     }

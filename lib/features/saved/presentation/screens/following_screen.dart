@@ -38,7 +38,7 @@ class FollowingScreen extends StatelessWidget {
               const Display('No institutions followed', size: 20),
               const SizedBox(height: 10),
               const SerifItalic(
-                'When you follow event organisers, they will appear here so you can easily find their upcoming events.',
+                'When you follow event organizers, they will appear here so you can easily find their upcoming events.',
                 size: 14,
                 color: AppColors.textMuted,
               ),
@@ -59,7 +59,7 @@ class FollowingScreen extends StatelessWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text("Discover events", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.textPrimary)),
-                          Text("Browse events and follow their organisers", style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                          Text("Browse events and follow their organizers", style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
                         ]),
                       ),
                       Icon(Icons.arrow_forward, size: 18, color: AppColors.navy),

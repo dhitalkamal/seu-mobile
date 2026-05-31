@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile/core/router/app_router.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:mobile/features/auth/presentation/providers/biometric_provider.dart';
-import 'package:mobile/features/auth/presentation/widgets/google_sign_in_button.dart';
 import 'package:mobile/shared/theme/app_colors.dart';
 import 'package:mobile/shared/utils/toast.dart';
 import 'package:mobile/shared/widgets/app_text_field.dart';
@@ -47,14 +46,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) showErrorToast(context, e);
     } finally {
       if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _signInWithGoogle(String idToken) async {
-    try {
-      await ref.read(authProvider.notifier).googleSignIn(idToken);
-    } catch (e) {
-      if (mounted) showErrorToast(context, e);
     }
   }
 
@@ -158,22 +149,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onPressed: _submit,
                 loading: _loading,
               ),
-            const SizedBox(height: 16),
-            Row(
-              children: const [
-                Expanded(child: Divider(color: AppColors.border)),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'or',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontFamily: "Manrope"),
-                  ),
-                ),
-                Expanded(child: Divider(color: AppColors.border)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            GoogleSignInButton(onSuccess: _signInWithGoogle),
             const SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,

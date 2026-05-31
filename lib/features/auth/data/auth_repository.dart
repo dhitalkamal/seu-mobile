@@ -132,12 +132,21 @@ class AuthRepository {
     }
   }
 
-  Future<AppUser> updateProfile({String? firstName, String? lastName}) async {
+  Future<AppUser> updateProfile({
+    String? firstName,
+    String? lastName,
+    String? avatarUrl,
+    String? phone,
+    String? bio,
+  }) async {
     try {
-      final res = await _dio.patch('/iam/api/v1/profile/me/', data: {
-        'first_name': ?firstName,
-        'last_name': ?lastName,
-      });
+      final data = <String, dynamic>{};
+      if (firstName != null) data['first_name'] = firstName;
+      if (lastName != null) data['last_name'] = lastName;
+      if (avatarUrl != null) data['avatar_url'] = avatarUrl;
+      if (phone != null) data['phone'] = phone;
+      if (bio != null) data['bio'] = bio;
+      final res = await _dio.patch('/iam/api/v1/profile/me/', data: data);
       return AppUser.fromJson(unwrapData(res.data as Map<String, dynamic>));
     } on DioException catch (e) {
       throwApiException(e);

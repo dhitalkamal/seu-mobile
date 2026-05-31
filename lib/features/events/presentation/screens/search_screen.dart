@@ -58,7 +58,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       search: _query.isEmpty ? null : _query,
       isFree: _freeOnly ? true : null,
       isOnline: _onlineOnly ? true : null,
-      organiserId: null,
+      organizerId: null,
     );
     final eventsAsync = _hasSearched ? ref.watch(publicEventsProvider(params)) : null;
 

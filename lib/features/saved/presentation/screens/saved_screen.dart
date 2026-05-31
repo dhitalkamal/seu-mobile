@@ -16,7 +16,7 @@ class SavedScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final savedIds = ref.watch(savedEventsProvider).valueOrNull ?? {};
-    final allEventsAsync = ref.watch(publicEventsProvider((search: null, isFree: null, isOnline: null, organiserId: null)));
+    final allEventsAsync = ref.watch(publicEventsProvider((search: null, isFree: null, isOnline: null, organizerId: null)));
 
     return Scaffold(
       backgroundColor: AppColors.background,

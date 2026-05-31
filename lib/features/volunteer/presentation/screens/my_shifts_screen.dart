@@ -61,8 +61,8 @@ class MyShiftsScreen extends ConsumerWidget {
             );
           }
 
-          final upcoming = shifts.where((s) => s.startTime.isAfter(DateTime.now())).toList();
-          final past = shifts.where((s) => !s.startTime.isAfter(DateTime.now())).toList();
+          final upcoming = shifts.where((s) => s.startsAt.isAfter(DateTime.now())).toList();
+          final past = shifts.where((s) => !s.startsAt.isAfter(DateTime.now())).toList();
 
           return RefreshIndicator(
             color: AppColors.navy,
@@ -107,9 +107,9 @@ class _ShiftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('EEE, MMM d').format(shift.startTime);
-    final startT = DateFormat('h:mm a').format(shift.startTime);
-    final endT = DateFormat('h:mm a').format(shift.endTime);
+    final dateStr = DateFormat('EEE, MMM d').format(shift.startsAt);
+    final startT = DateFormat('h:mm a').format(shift.startsAt);
+    final endT = DateFormat('h:mm a').format(shift.endsAt);
     final isToday = shift.isToday;
 
     return GestureDetector(
@@ -131,7 +131,7 @@ class _ShiftCard extends StatelessWidget {
             // status stripe
             Container(
               height: 3,
-              color: shift.isConfirmed ? AppColors.success : AppColors.gold,
+              color: shift!.isPast ? AppColors.success : AppColors.gold,
             ),
             Padding(
               padding: const EdgeInsets.all(16),
@@ -150,16 +150,16 @@ class _ShiftCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: shift.isConfirmed ? AppColors.mint : AppColors.peach,
+                          color: shift!.isPast ? AppColors.mint : AppColors.peach,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          shift.status.toUpperCase(),
+                          shift.isPast ? 'completed' : 'upcoming'.toUpperCase(),
                           style: TextStyle(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.6,
-                            color: shift.isConfirmed ? const Color(0xFF166534) : const Color(0xFF92400E),
+                            color: shift!.isPast ? const Color(0xFF166534) : const Color(0xFF92400E),
                           ),
                         ),
                       ),
@@ -167,7 +167,7 @@ class _ShiftCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    shift.role,
+                    shift.description ?? "Volunteer",
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
@@ -182,7 +182,7 @@ class _ShiftCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          shift.location,
+                          shift.location ?? "TBD",
                           style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
                         ),
                       ),
@@ -197,7 +197,7 @@ class _ShiftCard extends StatelessWidget {
                             const Icon(Icons.badge_outlined, size: 13, color: AppColors.textMuted),
                             const SizedBox(width: 4),
                             Text(
-                              shift.coordinatorName,
+                              "Coordinator",
                               style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                             ),
                           ],

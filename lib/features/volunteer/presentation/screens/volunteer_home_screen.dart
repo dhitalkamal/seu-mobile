@@ -74,10 +74,10 @@ class VolunteerHomeScreen extends ConsumerWidget {
                 loading: () => const SizedBox.shrink(),
                 error: (_, _) => const SizedBox.shrink(),
                 data: (shifts) {
-                  final completed = shifts.where((s) => s.status == 'completed').toList();
+                  final completed = shifts.where((s) => s.isPast).toList();
                   double totalHours = 0;
                   for (final s in completed) {
-                    totalHours += s.endTime.difference(s.startTime).inMinutes / 60;
+                    totalHours += s.endsAt.difference(s.startsAt).inMinutes / 60;
                   }
                   final hoursStr = totalHours >= 1
                       ? '${totalHours.toStringAsFixed(0)}h'
@@ -115,7 +115,7 @@ class VolunteerHomeScreen extends ConsumerWidget {
                 loading: () => const SizedBox.shrink(),
                 error: (_, _) => const SizedBox.shrink(),
                 data: (shifts) {
-                  final completed = shifts.where((s) => s.status == 'completed').length;
+                  final completed = shifts.where((s) => s.isPast).length;
                   const goal = 5;
                   final progress = (completed / goal).clamp(0.0, 1.0);
 
@@ -189,7 +189,7 @@ class VolunteerHomeScreen extends ConsumerWidget {
                 loading: () => const SizedBox(height: 80, child: LoadingWidget()),
                 error: (_, _) => const SizedBox.shrink(),
                 data: (shifts) {
-                  final upcoming = shifts.where((s) => s.startTime.isAfter(DateTime.now())).toList();
+                  final upcoming = shifts.where((s) => s.startsAt.isAfter(DateTime.now())).toList();
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -302,9 +302,9 @@ class _NextShiftHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('EEE, MMM d').format(shift.startTime);
-    final startT = DateFormat('h:mm a').format(shift.startTime);
-    final endT = DateFormat('h:mm a').format(shift.endTime);
+    final dateStr = DateFormat('EEE, MMM d').format(shift.startsAt);
+    final startT = DateFormat('h:mm a').format(shift.startsAt);
+    final endT = DateFormat('h:mm a').format(shift.endsAt);
 
     return GestureDetector(
       onTap: () => Navigator.of(context).push(
@@ -350,7 +350,7 @@ class _NextShiftHero extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              shift.role,
+              shift.description ?? "Volunteer",
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
@@ -378,7 +378,7 @@ class _NextShiftHero extends StatelessWidget {
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
-                      shift.location,
+                      shift.location ?? "TBD",
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12, color: Colors.white70),
                     ),
@@ -433,7 +433,7 @@ class _ShiftRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('MMM d').format(shift.startTime);
+    final dateStr = DateFormat('MMM d').format(shift.startsAt);
     return GestureDetector(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => VolunteerDashboardScreen(shift: shift)),
@@ -451,13 +451,13 @@ class _ShiftRow extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: shift.isConfirmed ? AppColors.mint : AppColors.peach,
+                color: shift!.isPast ? AppColors.mint : AppColors.peach,
                 borderRadius: BorderRadius.circular(11),
               ),
               child: Icon(
                 Icons.event_available_outlined,
                 size: 20,
-                color: shift.isConfirmed ? const Color(0xFF166534) : const Color(0xFF92400E),
+                color: shift!.isPast ? const Color(0xFF166534) : const Color(0xFF92400E),
               ),
             ),
             const SizedBox(width: 12),
@@ -466,7 +466,7 @@ class _ShiftRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    shift.role,
+                    shift.description ?? "Volunteer",
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,

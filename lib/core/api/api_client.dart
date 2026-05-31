@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/auth/token_storage.dart';
 import 'package:mobile/core/env/env.dart';
 import 'package:mobile/core/error/api_exception.dart';
+import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
 
 /// Provides a singleton Dio instance wired with auth + refresh interceptors.
 final apiClientProvider = Provider<Dio>((ref) => _buildClient(ref));
@@ -17,7 +18,15 @@ Dio _buildClient(Ref ref) {
     ),
   );
 
-  // * Attach Bearer token to every request
+  // log requests for debugging
+  dio.interceptors.add(LogInterceptor(
+    requestBody: false,
+    responseBody: false,
+    error: true,
+    logPrint: (msg) => print('[API] $msg'),
+  ));
+
+  // attach Bearer token to every request
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) async {
@@ -29,7 +38,7 @@ Dio _buildClient(Ref ref) {
       },
       onError: (error, handler) async {
         if (error.response?.statusCode == 401) {
-          // * Attempt silent token refresh
+          // attempt silent token refresh
           final refreshToken = await TokenStorage.getRefreshToken();
           if (refreshToken == null) {
             handler.next(error);
@@ -46,13 +55,15 @@ Dio _buildClient(Ref ref) {
             final newRefresh = (res.data['refresh'] as String?) ?? refreshToken;
             await TokenStorage.save(newAccess, newRefresh);
 
-            // * Retry original request with new token
+            // retry original request with new token
             final opts = error.requestOptions
               ..headers['Authorization'] = 'Bearer $newAccess';
             final retryResponse = await dio.fetch(opts);
             handler.resolve(retryResponse);
           } catch (_) {
+            // refresh failed - clear stored tokens and force the user to login
             await TokenStorage.clear();
+            ref.read(authProvider.notifier).clearSession();
             handler.next(error);
           }
         } else {
@@ -66,7 +77,10 @@ Dio _buildClient(Ref ref) {
 }
 
 /// Parses the IAM envelope and throws [ApiException] on error.
-T parseEnvelope<T>(Map<String, dynamic> json, T Function(Map<String, dynamic>) fromData) {
+T parseEnvelope<T>(
+  Map<String, dynamic> json,
+  T Function(Map<String, dynamic>) fromData,
+) {
   final error = json['error'];
   if (error != null) {
     throw ApiException(
@@ -102,6 +116,6 @@ Never throwApiException(DioException e) {
       );
     }
   }
-  // Don't pass Dio's verbose message — let ApiException generate a friendly one from the status code.
+  // skip Dio's verbose message - ApiException generates a friendly one from the status code
   throw ApiException('', statusCode: e.response?.statusCode);
 }

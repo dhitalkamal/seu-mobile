@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile/core/api/api_client.dart';
+import 'package:mobile/core/error/api_exception.dart';
 import 'package:mobile/features/volunteer/domain/models/volunteer_application.dart';
 import 'package:mobile/features/volunteer/domain/models/volunteer_role.dart';
 import 'package:mobile/features/volunteer/domain/models/volunteer_shift.dart';
@@ -32,10 +33,12 @@ class VolunteerRepository {
   /// GET /participation/api/v1/volunteer/events/{eventId}/stats/
   Future<CheckInStats> getEventStats(String eventId) async {
     try {
-      final res = await _dio
-          .get('/participation/api/v1/volunteer/events/$eventId/stats/');
+      final res = await _dio.get(
+        '/participation/api/v1/volunteer/events/$eventId/stats/',
+      );
       return CheckInStats.fromJson(
-          unwrapData(res.data as Map<String, dynamic>));
+        unwrapData(res.data as Map<String, dynamic>),
+      );
     } on DioException catch (e) {
       throwApiException(e);
     }
@@ -52,17 +55,22 @@ class VolunteerRepository {
     String? organizationId,
   }) async {
     try {
+      final body = <String, dynamic>{
+        'event_id': eventId,
+        'name': name,
+        'description': description,
+        'capacity': capacity,
+        if (organizationId != null) 'organization_id': organizationId,
+      };
       final res = await _dio.post(
         '/volunteer/api/v1/volunteers/roles/',
-        data: {
-          'event_id': eventId,
-          'name': name,
-          'description': description,
-          'capacity': capacity,
-          'organization_id': ?organizationId,
-        },
+        data: body,
       );
-      return VolunteerRole.fromJson(res.data['data'] as Map<String, dynamic>);
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return VolunteerRole.fromJson(rawData);
     } on DioException catch (e) {
       throwApiException(e);
     }
@@ -117,24 +125,26 @@ class VolunteerRepository {
           'notes': notes,
         },
       );
-      return VolunteerApplication.fromJson(
-          res.data['data'] as Map<String, dynamic>);
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return VolunteerApplication.fromJson(rawData);
     } on DioException catch (e) {
       throwApiException(e);
     }
   }
 
   /// GET /volunteer/api/v1/volunteers/roles/{roleId}/applications/
-  Future<List<VolunteerApplication>> listRoleApplications(
-      String roleId) async {
+  Future<List<VolunteerApplication>> listRoleApplications(String roleId) async {
     try {
-      final res = await _dio
-          .get('/volunteer/api/v1/volunteers/roles/$roleId/applications/');
+      final res = await _dio.get(
+        '/volunteer/api/v1/volunteers/roles/$roleId/applications/',
+      );
       final raw = res.data['data'];
       final list = raw is List ? raw : [];
       return list
-          .map((e) =>
-              VolunteerApplication.fromJson(e as Map<String, dynamic>))
+          .map((e) => VolunteerApplication.fromJson(e as Map<String, dynamic>))
           .toList();
     } on DioException catch (e) {
       throwApiException(e);
@@ -142,42 +152,48 @@ class VolunteerRepository {
   }
 
   /// POST /volunteer/api/v1/volunteers/applications/{applicationId}/approve/
-  Future<VolunteerApplication> approveApplication(
-      String applicationId) async {
+  Future<VolunteerApplication> approveApplication(String applicationId) async {
     try {
       final res = await _dio.post(
         '/volunteer/api/v1/volunteers/applications/$applicationId/approve/',
       );
-      return VolunteerApplication.fromJson(
-          res.data['data'] as Map<String, dynamic>);
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return VolunteerApplication.fromJson(rawData);
     } on DioException catch (e) {
       throwApiException(e);
     }
   }
 
   /// POST /volunteer/api/v1/volunteers/applications/{applicationId}/reject/
-  Future<VolunteerApplication> rejectApplication(
-      String applicationId) async {
+  Future<VolunteerApplication> rejectApplication(String applicationId) async {
     try {
       final res = await _dio.post(
         '/volunteer/api/v1/volunteers/applications/$applicationId/reject/',
       );
-      return VolunteerApplication.fromJson(
-          res.data['data'] as Map<String, dynamic>);
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return VolunteerApplication.fromJson(rawData);
     } on DioException catch (e) {
       throwApiException(e);
     }
   }
 
   /// POST /volunteer/api/v1/volunteers/applications/{applicationId}/cancel/
-  Future<VolunteerApplication> cancelApplication(
-      String applicationId) async {
+  Future<VolunteerApplication> cancelApplication(String applicationId) async {
     try {
       final res = await _dio.post(
         '/volunteer/api/v1/volunteers/applications/$applicationId/cancel/',
       );
-      return VolunteerApplication.fromJson(
-          res.data['data'] as Map<String, dynamic>);
+      final rawData = res.data['data'];
+      if (rawData is! Map<String, dynamic>) {
+        throw const ApiException('Unexpected response format');
+      }
+      return VolunteerApplication.fromJson(rawData);
     } on DioException catch (e) {
       throwApiException(e);
     }
