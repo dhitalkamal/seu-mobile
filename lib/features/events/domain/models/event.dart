@@ -106,7 +106,7 @@ class Event {
         status: json['status'] as String,
         visibility: json['visibility'] as String,
         isFree: json['is_free'] as bool,
-        price: json['price'] as String,
+        price: json['price']?.toString() ?? '0',
         createdAt: json['created_at'] as String,
         deletedAt: json['deleted_at'] as String?,
         coverImage: json['cover_image'] as String?,
@@ -114,7 +114,15 @@ class Event {
         onlineUrl: json['online_url'] as String?,
         categoryId: json['category_id'] as String?,
         tagIds: (json['tag_ids'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
-        latitude: (json['latitude'] as num?)?.toDouble(),
-        longitude: (json['longitude'] as num?)?.toDouble(),
+        latitude: _parseDouble(json['latitude']),
+        longitude: _parseDouble(json['longitude']),
       );
+
+  // backend returns decimals as strings ("27.700000"), nums, or null
+  static double? _parseDouble(dynamic v) {
+    if (v == null) return null;
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v);
+    return null;
+  }
 }
