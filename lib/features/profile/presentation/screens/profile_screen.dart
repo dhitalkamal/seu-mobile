@@ -160,8 +160,7 @@ class ProfileScreen extends ConsumerWidget {
                                 onTap: () => context.push(Routes.account),
                               ),
                               _MenuRow(icon: Icons.lock_outline, label: 'Change password', onTap: () => _showChangePasswordSheet(context, ref)),
-                              _MenuRow(icon: Icons.credit_card_outlined, label: 'Payment methods', onTap: () => _showInfoToast(context, 'Payment methods coming soon')),
-                              _MenuRow(icon: Icons.language_outlined, label: 'English (UK)', onTap: () => _showInfoToast(context, 'Language settings coming soon')),
+                              _MenuRow(icon: Icons.credit_card_outlined, label: 'Payment methods', onTap: () => context.push(Routes.paymentMethods)),
                             ]),
                           ],
                         );
@@ -223,24 +222,6 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  /// Shows a neutral info snackbar (not an error, not a success).
-  void _showInfoToast(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            message,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, fontFamily: "Manrope"),
-          ),
-          backgroundColor: AppColors.surface,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          duration: const Duration(seconds: 3),
-        ),
-      );
-  }
 }
 
 class _StatCell extends StatelessWidget {

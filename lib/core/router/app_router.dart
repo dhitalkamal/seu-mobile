@@ -23,6 +23,7 @@ import 'package:mobile/features/tickets/presentation/screens/tickets_screen.dart
 import 'package:mobile/features/checkout/presentation/screens/cart_screen.dart';
 import 'package:mobile/features/institutions/presentation/screens/institution_screen.dart';
 import 'package:mobile/features/onboarding/presentation/screens/splash_screen.dart';
+import 'package:mobile/features/payment/presentation/screens/payment_methods_screen.dart';
 import 'package:mobile/features/saved/presentation/screens/following_screen.dart';
 import 'package:mobile/features/volunteer/presentation/screens/achievements_screen.dart';
 import 'package:mobile/features/volunteer/presentation/screens/volunteer_apply_screen.dart';
@@ -58,6 +59,7 @@ class Routes {
   static String volunteerApplyForRole(String roleId, {required String eventId}) =>
       '/volunteer/apply/$roleId?eventId=$eventId';
   static const account = '/account';
+  static const paymentMethods = '/payment-methods';
   static const institution = '/institutions';
 
   /// Build a URL for the institution screen with organizer name and ID.
@@ -189,6 +191,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: Routes.following, builder: (_, _) => const FollowingScreen()),
+      GoRoute(path: Routes.paymentMethods, builder: (_, _) => const PaymentMethodsScreen()),
       GoRoute(
         path: '/checkout/cart',
         builder: (_, state) => CartScreen(
