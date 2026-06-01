@@ -4,3 +4,5 @@ android/app/google-services.json:gcp-api-key:18
 # podfile.lock checksum hashes flagged as generic api keys - false positives
 ios/Podfile.lock:generic-api-key:165
 ios/Podfile.lock:generic-api-key:181
+ios/Podfile.lock:generic-api-key:187
+ios/Podfile.lock:generic-api-key:189
